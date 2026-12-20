@@ -1,9 +1,7 @@
 import "@pine/observe/instrument";
-import { exampleQueue } from "@pine/queues";
 import { queues } from "@pine/queues/queues";
 import { logger } from "./lib/logger";
 import { registerBankSyncJobs } from "./handlers/bank-sync";
-import { handleExample } from "./handlers/example";
 
 async function startWorker() {
   logger.info({ msg: "Starting worker..." });
@@ -12,7 +10,6 @@ async function startWorker() {
     queues.setLogger(logger);
     await queues.start();
 
-    await exampleQueue.work(handleExample);
     await registerBankSyncJobs();
 
     logger.info({ msg: "pg-boss queues started." });
