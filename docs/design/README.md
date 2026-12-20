@@ -8,8 +8,7 @@ between sections; don't spend that space between values people need to scan toge
 [`styles.css`](../../apps/web/src/styles.css) defines the tokens and panel utilities. **Plan,
 Overview, and Reports** are the references for the current direction. The register and other
 screens still use some of the original card styles. Use the new patterns for data-heavy
-work, but don't change unrelated screens just to swap card styles. [`index.html`](index.html) is
-an older interaction prototype, not the visual reference.
+work, but don't change unrelated screens just to swap card styles.
 
 ## Surfaces and controls
 
