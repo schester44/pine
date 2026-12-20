@@ -2,7 +2,14 @@
 
 A self-hosted envelope budgeting app for households. Every dollar gets a job, and you can see your whole financial picture in one place: your budget, your accounts and your net worth.
 
-![Pine overview](docs/images/overview.png)
+![Pine overview, light and dark](docs/images/overview.jpg)
+
+<p>
+  <img src="docs/images/plan.jpg" width="49%" alt="Plan" />
+  <img src="docs/images/register.jpg" width="49%" alt="Account register" />
+</p>
+
+More screens in the [tour](docs/screenshots.md).
 
 ## What it does
 
@@ -15,6 +22,25 @@ A self-hosted envelope budgeting app for households. Every dollar gets a job, an
 - **Undo everything.** Every budget change can be undone and redone.
 - **Use it with AI assistants.** A read-only MCP server lets Claude, ChatGPT and similar tools answer questions about your budget.
 - **Built for a household.** Each person has their own budget, and everyone in the household can see each other's.
+
+## Ask your AI assistant about your budget
+
+Pine has a read-only [MCP](https://modelcontextprotocol.io) server at `<your Pine URL>/api/mcp`, so Claude, ChatGPT and other assistants can answer questions like "how much did we spend on groceries this year?" or "are we on track to pay off the mortgage by 2035?". It can't move money or change anything.
+
+The assistant can see the same things you can: every budget in your household, accounts, categories, transactions, spending, net worth, investments, loans and reports.
+
+Connect from **Developers → MCP** in the app. There are two ways to sign in:
+
+- **OAuth** (Claude, ChatGPT, most clients). Add the URL, and the client sends you to Pine to approve it. You can disconnect an app at any time, and its access ends immediately.
+- **API key** for clients that only take a fixed header. Create one on the same page and send it as `Authorization: Bearer pine_...`.
+
+```bash
+# Claude Code
+claude mcp add --transport http pine https://pine.example.com/api/mcp
+# then run /mcp and choose "Authenticate"
+```
+
+For ChatGPT or Claude.ai, add a custom connector with the same URL and choose OAuth. They connect from the internet, so Pine has to be reachable at a public HTTPS address. `PINE_URL` (or `BETTER_AUTH_URL` in development) must be the exact address the assistant uses.
 
 ## Deployment (Docker)
 
