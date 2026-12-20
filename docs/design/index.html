@@ -1,0 +1,1510 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pine · Budget study 03</title>
+    <style>
+      @font-face {
+        font-family: Geist;
+        src: url(fonts/geist.woff2) format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      :root {
+        --paper: #fff;
+        --rail: #fafafa;
+        --surface: white;
+        --ink: #171717;
+        --muted: #636363;
+        --line: #e7e7e7;
+        --pine: #006b46;
+        --mint: #e3f7ed;
+        --amber: #874c00;
+        --wheat: #fff2d6;
+        --brick: #b42323;
+        --clay: #ffebea;
+        --shadow: 0 1px 2px #00000008;
+        --radius: 10px;
+        --summary-width: clamp(268px, 21vw, 340px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          13px/1.45 Geist,
+          Arial,
+          sans-serif;
+        letter-spacing: -0.012em;
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+        display: grid;
+        grid-template-columns: clamp(240px, 18.5vw, 280px) minmax(0, 1fr);
+      }
+      #rail {
+        background: var(--rail);
+        height: 100dvh;
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: auto;
+        border-right: 1px solid var(--line);
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        font-variant-numeric: inherit;
+      }
+      button {
+        border: 0;
+        cursor: pointer;
+        background: none;
+        padding: 0;
+      }
+      button:hover {
+        background: #122c2010;
+      }
+      button:disabled {
+        opacity: 0.36;
+        cursor: default;
+        background: none;
+      }
+      :focus-visible {
+        outline: 2px solid var(--pine);
+        outline-offset: 2px;
+      }
+      svg {
+        width: 17px;
+        height: 17px;
+        flex: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-weight: 600;
+        letter-spacing: -0.035em;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+        letter-spacing: -0.05em;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      dialog h2 {
+        font-size: 20px;
+      }
+      button,
+      input,
+      select {
+        letter-spacing: inherit;
+      }
+      small,
+      .quiet {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .row,
+      .pair,
+      .icon,
+      .chip,
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .pair {
+        justify-content: space-between;
+      }
+      .icon {
+        width: 30px;
+        height: 30px;
+        justify-content: center;
+        border-radius: 6px;
+        color: #525252;
+      }
+      .icon svg {
+        width: 16px;
+        height: 16px;
+      }
+      .outline {
+        background: white;
+        border: 1px solid #dedede;
+        box-shadow: var(--shadow);
+      }
+      .brand {
+        margin: 14px 12px 18px;
+        padding: 9px 10px;
+        font-size: 15px;
+        letter-spacing: -0.035em;
+        font-weight: 630;
+        border-radius: 7px;
+        justify-content: space-between;
+      }
+      .brand svg {
+        width: 15px;
+        height: 15px;
+        color: var(--muted);
+      }
+      .brand:has(+ :popover-open) {
+        background: #ededed;
+      }
+      #budget-menu {
+        position: fixed;
+        inset: 64px auto auto 12px;
+        width: clamp(216px, 18.5vw - 24px, 256px);
+        margin: 0;
+        padding: 5px;
+        color: inherit;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        box-shadow:
+          0 10px 28px #00000010,
+          0 2px 6px #00000009;
+      }
+      #budget-menu button {
+        width: 100%;
+        padding: 9px 10px;
+        gap: 10px;
+        border-radius: 5px;
+        font-weight: 470;
+      }
+      #budget-menu svg {
+        width: 16px;
+        height: 16px;
+        color: #666;
+      }
+      #budget-menu hr {
+        border: none;
+        border-top: 1px solid var(--line);
+        margin: 5px -5px;
+      }
+      .nav {
+        margin: 0 12px 2px;
+        padding: 9px 11px;
+        gap: 11px;
+        font-weight: 480;
+        border-radius: 6px;
+        color: #535353;
+      }
+      .active {
+        background: #ebebeb;
+        color: var(--ink);
+        font-weight: 560;
+      }
+      .active svg {
+        color: var(--pine);
+      }
+      #accounts {
+        margin: 19px 22px 0;
+        padding-bottom: 24px;
+      }
+      .accounts {
+        border-top: 1px solid var(--line);
+        padding: 17px 0 14px;
+      }
+      .accounts summary {
+        cursor: pointer;
+        list-style: none;
+        font-size: 12px;
+        font-weight: 590;
+        margin-bottom: 6px;
+      }
+      .accounts summary::-webkit-details-marker {
+        display: none;
+      }
+      .accounts summary svg {
+        width: 13px;
+        height: 13px;
+        color: var(--muted);
+      }
+      .accounts:not([open]) svg {
+        transform: rotate(-90deg);
+      }
+      .account {
+        padding: 7px 0 7px 20px;
+        font-size: 12.5px;
+        color: #414141;
+      }
+      .account span:last-child {
+        color: var(--muted);
+      }
+      main {
+        min-width: 0;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        padding: 12px 20px;
+        gap: 16px;
+        border-bottom: 1px solid var(--line);
+        background: white;
+      }
+      h1 {
+        font-size: 22px;
+        letter-spacing: -0.04em;
+      }
+      .date {
+        gap: 13px;
+      }
+      .date .row {
+        gap: 4px;
+      }
+      .date .outline {
+        width: 26px;
+        height: 26px;
+      }
+      .ready {
+        gap: 22px;
+        padding: 7px 9px 7px 15px;
+        background: #effaf4;
+        border: 1px solid #d2eddf;
+        border-radius: 9px;
+        min-width: var(--summary-width);
+      }
+      .ready small {
+        font-size: 12px;
+        font-weight: 510;
+        color: #416352;
+      }
+      .ready strong {
+        display: block;
+        font-size: 20px;
+        letter-spacing: -0.042em;
+        font-weight: 610;
+        line-height: 1.25;
+        color: #104b34;
+      }
+      .action {
+        color: white;
+        background: var(--pine);
+        box-shadow:
+          inset 0 0 0 1px #0001,
+          0 1px 2px #0001;
+        border-radius: 7px;
+        padding: 8px 14px;
+        font-weight: 550;
+        gap: 10px;
+      }
+      .action:hover {
+        background: #005839;
+      }
+      .action svg {
+        width: 15px;
+        height: 15px;
+      }
+      .ready.debt {
+        background: var(--clay);
+        border-color: #ffd4d4;
+      }
+      .ready.debt :is(small, strong) {
+        color: var(--brick);
+      }
+      .ready button:disabled {
+        background: #808080;
+        opacity: 0.65;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--summary-width);
+        min-height: 0;
+        flex: 1;
+        grid-template-rows: minmax(0, 1fr);
+      }
+      .workspace > section {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      #inspector {
+        border-left: 1px solid var(--line);
+        overflow: auto;
+        background: #fafafa;
+      }
+      .tools {
+        padding: 0 14px 0 19px;
+        min-height: 46px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--line);
+      }
+      .tabs {
+        gap: 20px;
+      }
+      .tabs button {
+        font-size: 12.5px;
+        line-height: 45px;
+        color: var(--muted);
+        font-weight: 490;
+        position: relative;
+      }
+      .tabs button:hover,
+      .tabs [aria-pressed="true"] {
+        background: none;
+        color: var(--ink);
+      }
+      .tabs [aria-pressed="true"]:after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--ink);
+      }
+      .tabs b {
+        background: #f1f1f1;
+        border-radius: 5px;
+        padding: 1px 5px;
+        font-size: 11px;
+        margin-left: 6px;
+        color: #505050;
+        font-weight: 510;
+      }
+      .tools .row:last-child {
+        gap: 2px;
+      }
+      #search {
+        width: calc(100% - 36px);
+        margin: 6px 18px 14px;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+      }
+      .scroll {
+        overflow: auto;
+        flex: 1;
+        scroll-padding-top: 36px;
+      }
+      thead {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #fff;
+        box-shadow: 0 1px var(--line);
+      }
+      .entry {
+        cursor: pointer;
+      }
+      .entry.selected,
+      .entry.selected:hover {
+        background: #ebf7f0;
+      }
+      .entry.selected th {
+        box-shadow: inset 3px 0 var(--pine);
+      }
+      .category {
+        width: 100%;
+        height: 100%;
+        text-align: left;
+      }
+      .category:hover {
+        background: none;
+      }
+      .category:focus-visible {
+        outline-offset: -2px;
+      }
+      #collapse {
+        font-weight: inherit;
+        gap: 6px;
+      }
+      #collapse svg {
+        width: 14px;
+      }
+      #status {
+        padding: 10px 18px;
+        border-top: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--muted);
+        background: #fcfcfc;
+      }
+      #status button {
+        color: var(--pine);
+        font-weight: 510;
+      }
+      kbd {
+        font: inherit;
+        font-size: 11px;
+        border: 1px solid #ddd;
+        border-bottom-width: 2px;
+        border-radius: 4px;
+        background: white;
+        padding: 0 5px;
+      }
+      #inspector h2 {
+        font-size: 15px;
+        letter-spacing: -0.025em;
+        margin: 0;
+      }
+      .pane-title {
+        height: 47px;
+        padding: 0 16px 0 20px;
+        border-bottom: 1px solid var(--line);
+        background: white;
+      }
+      #details {
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--line);
+        background: white;
+      }
+      #details h3 {
+        font-size: 13px;
+        letter-spacing: -0.01em;
+        font-weight: 550;
+      }
+      #details p {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 8px 0 12px;
+      }
+      #details .issue {
+        padding: 9px 0;
+        width: 100%;
+        text-align: left;
+        font-size: 12.5px;
+      }
+      .issue svg {
+        width: 14px;
+        height: 14px;
+        color: var(--amber);
+      }
+      .issue.over svg {
+        color: var(--brick);
+      }
+      .issue:hover {
+        background: none;
+        color: var(--pine);
+        text-decoration: underline;
+      }
+      #details .action {
+        width: 100%;
+        justify-content: center;
+        margin-top: 10px;
+      }
+      #details .action:disabled {
+        background: #ddd;
+        color: #333;
+      }
+      #details strong {
+        font-size: 24px;
+        font-weight: 590;
+        letter-spacing: -0.04em;
+      }
+      #details .track {
+        width: 100%;
+        height: 5px;
+        margin: 12px 0;
+      }
+      #details .track.ok i {
+        background: var(--pine);
+      }
+      #details .target {
+        margin-top: 20px;
+      }
+      #details .pair {
+        margin-bottom: 6px;
+      }
+      #details .issue {
+        margin: 0;
+      }
+      #dismiss[hidden],
+      #inspector[hidden] {
+        display: none;
+      }
+      #inspector .guide {
+        border-top: 1px solid var(--line);
+        padding: 16px 20px;
+      }
+
+      @media (min-width: 961px) {
+        table {
+          table-layout: fixed;
+        }
+        th:first-child {
+          width: 40%;
+        }
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      td,
+      th {
+        padding: 0 10px;
+        height: 40px;
+        border-top: 1px solid #ededed;
+        text-align: right;
+        font-weight: 440;
+      }
+      th:first-child {
+        text-align: left;
+        width: 41%;
+        padding-left: 19px;
+      }
+      td:last-child,
+      th:last-child {
+        padding-right: 19px;
+      }
+      thead th {
+        height: 36px;
+        font-size: 12px;
+        font-weight: 490;
+        color: var(--muted);
+      }
+      .group > * {
+        height: 35px;
+        background: #f5f6f6;
+        font-size: 13px;
+        font-weight: 590;
+        border-top: 1px solid var(--line);
+      }
+      .group button {
+        font-weight: inherit;
+      }
+      .group svg {
+        width: 14px;
+        color: var(--muted);
+      }
+      .category {
+        padding-left: 21px;
+        gap: 11px;
+        font-weight: 480;
+      }
+      .category svg {
+        width: 16px;
+        height: 16px;
+        color: #686868;
+      }
+      .track {
+        height: 2px;
+        width: clamp(85px, 8vw, 135px);
+        margin-top: 4px;
+        background: #ececec;
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        background: #b9d9c9;
+      }
+      .track.short i {
+        background: #e3a341;
+      }
+      .track.over i {
+        background: #e47a74;
+      }
+      .entry:hover {
+        background: #fcfcfc;
+      }
+      .amount {
+        width: 100%;
+        min-width: 85px;
+        max-width: 118px;
+        background: transparent;
+        text-align: right;
+        border: 1px solid transparent;
+        padding: 5px 4px;
+        border-radius: 6px;
+        margin-right: -5px;
+      }
+      .amount:hover {
+        border-color: #cbd6cf;
+      }
+      .amount:focus {
+        outline: none;
+        border-color: var(--pine);
+        background: white;
+        box-shadow: 0 0 0 3px #11644618;
+      }
+      .amount[aria-invalid="true"] {
+        border-color: var(--brick);
+      }
+
+      .chip {
+        gap: 5px;
+        margin-left: auto;
+        width: fit-content;
+        font-size: 12px;
+        line-height: 22px;
+        border-radius: 6px;
+        font-weight: 550;
+        padding: 0 8px;
+        color: var(--pine);
+        background: var(--mint);
+      }
+      .chip svg {
+        width: 12px;
+        height: 12px;
+        stroke-width: 2;
+      }
+      .chip.extra {
+        background: var(--pine);
+        color: white;
+      }
+      .chip.short {
+        background: var(--wheat);
+        color: var(--amber);
+      }
+      .chip.over {
+        background: var(--clay);
+        color: var(--brick);
+      }
+      .chip.zero {
+        color: var(--muted);
+        background: #f2f2f2;
+      }
+      .dim {
+        color: var(--muted);
+      }
+      .summary {
+        padding: 20px;
+      }
+      .summary h2 {
+        margin-bottom: 18px;
+      }
+      .summary .pair {
+        margin: 12px 0;
+        font-weight: 470;
+      }
+      .summary .pair:last-child {
+        margin-bottom: 0;
+      }
+      .summary .pair span:first-child {
+        color: var(--muted);
+        font-weight: 420;
+      }
+      .summary .total {
+        border-top: 1px dashed #ddd;
+        padding-top: 14px;
+        margin-top: 15px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .summary .total span:first-child {
+        color: inherit;
+        font-weight: 550;
+      }
+      .guide summary {
+        cursor: pointer;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 480;
+      }
+      .guide .pair {
+        margin-top: 10px;
+        font-size: 13px;
+      }
+      .guide p {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 16px;
+      }
+      dialog {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 24px;
+        width: min(380px, 96vw);
+        color: inherit;
+        box-shadow: 0 12px 64px #162b2020;
+      }
+      dialog::backdrop {
+        background: #102b223d;
+      }
+      label {
+        display: block;
+        margin: 19px 0;
+        font-size: 13px;
+      }
+      dialog input,
+      select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #cbd6cf;
+        border-radius: 7px;
+        margin-top: 6px;
+        font-size: 15px;
+      }
+      dialog .action {
+        background: var(--pine);
+        color: white;
+      }
+      #notice:not(:empty) {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--ink);
+        color: white;
+        padding: 12px 18px;
+        border-radius: 10px;
+      }
+      @media (max-width: 1139px) {
+        .workspace {
+          grid-template-columns: 1fr;
+          position: relative;
+        }
+        #inspector {
+          display: none;
+          position: absolute;
+          right: 0;
+          top: 0;
+          bottom: 0;
+          z-index: 2;
+          width: min(320px, 94vw);
+          box-shadow: -8px 0 22px #0001;
+        }
+        #inspector.open {
+          display: block;
+        }
+      }
+      @media (min-width: 1140px) {
+        #paneToggle {
+          display: none;
+        }
+      }
+      @media (max-width: 960px) {
+        body {
+          display: flex;
+          flex-direction: column;
+          height: 100dvh;
+        }
+        main {
+          min-height: 0;
+          flex: 1;
+        }
+        #rail {
+          height: auto;
+          position: static;
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+        }
+        #rail > :not(.brand, .active, #budget-menu) {
+          display: none;
+        }
+        .brand {
+          margin: 10px 12px;
+          gap: 16px;
+        }
+        #budget-menu {
+          top: 54px;
+        }
+        .nav {
+          padding: 7px 12px;
+        }
+        header {
+          padding: 8px 14px;
+          flex-wrap: wrap;
+        }
+        .ready {
+          flex: 1;
+        }
+        .date {
+          justify-content: space-between;
+          flex: 1;
+          white-space: nowrap;
+        }
+      }
+      @media (max-width: 670px) {
+        #status .hint {
+          display: none;
+        }
+        header {
+          gap: 7px !important;
+        }
+        .tools {
+          height: auto;
+          flex-shrink: 0;
+        }
+        .ready {
+          min-width: 100%;
+        }
+        .date {
+          padding: 0 8px;
+        }
+        h1 {
+          font-size: 25px;
+        }
+        .tools {
+          padding: 0 8px;
+          gap: 2px;
+        }
+        .tabs {
+          gap: 10px;
+        }
+        .tabs button {
+          font-size: 11px;
+          line-height: 42px;
+        }
+        .tabs b {
+          margin-left: 3px;
+          padding: 1px 3px;
+        }
+        th:first-child {
+          padding-left: 10px;
+        }
+        .category {
+          padding-left: 0;
+        }
+        .category svg {
+          display: none;
+        }
+        td,
+        th {
+          padding: 0 5px;
+          font-size: 13px;
+        }
+        td:last-child,
+        th:last-child {
+          padding-right: 10px;
+        }
+        .track {
+          width: 82px;
+        }
+        .group > * {
+          font-size: 12px;
+        }
+        .amount {
+          min-width: 72px;
+        }
+        .entry td:nth-child(3),
+        .group td:nth-child(3),
+        thead th:nth-child(3) {
+          display: none;
+        }
+        .chip {
+          min-width: 0;
+          font-size: 12px;
+          padding: 0 7px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside id="rail">
+      <button class="brand row" popovertarget="budget-menu">
+        My Budget<span class="row" data-icon="switcher"></span>
+      </button>
+      <div id="budget-menu" popover>
+        <button class="row" data-icon="settings">Settings</button>
+        <button class="row" data-icon="code">Developers</button>
+        <hr />
+        <button class="row" data-icon="swap">Switch budget</button>
+        <button class="row" data-icon="plus">New budget</button>
+      </div>
+      <div class="nav active" data-icon="budget">Budget</div>
+      <div class="nav" data-icon="swap">Transactions</div>
+      <div class="nav" data-icon="chart">Reports</div>
+      <div id="accounts"></div>
+    </aside>
+    <main>
+      <header class="pair">
+        <div class="date row">
+          <div>
+            <h1>December 2026</h1>
+          </div>
+          <div class="row">
+            <button
+              class="icon outline"
+              data-icon="left"
+              aria-label="Previous sample month"
+              id="prev"
+            ></button
+            ><button
+              class="icon outline"
+              data-icon="right"
+              aria-label="Next sample month"
+              id="next"
+            ></button>
+          </div>
+        </div>
+        <div class="ready pair">
+          <div aria-live="polite">
+            <small id="readyLabel">Ready to Assign</small><strong id="ready"></strong>
+          </div>
+          <button class="action row" id="assign">
+            Assign <span data-icon="arrow" class="row"></span>
+          </button>
+        </div>
+      </header>
+      <div class="workspace">
+        <section class="panel" aria-label="Categories">
+          <div class="tools pair">
+            <div class="tabs row" id="filters"></div>
+            <div class="row">
+              <button
+                class="icon"
+                id="paneToggle"
+                data-icon="pane"
+                aria-label="Toggle details"
+              ></button>
+              <button
+                class="icon"
+                id="undo"
+                data-icon="undo"
+                aria-label="Undo assignment"
+                title="Undo assignment"
+              ></button
+              ><button
+                class="icon"
+                id="find"
+                data-icon="search"
+                aria-label="Search categories"
+                title="Search categories"
+              ></button>
+            </div>
+          </div>
+          <input
+            id="search"
+            type="search"
+            placeholder="Find a category"
+            aria-label="Find a category"
+            hidden
+          />
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>
+                    <button
+                      class="row"
+                      id="collapse"
+                      data-icon="fold"
+                      title="Collapse or expand all groups"
+                    >
+                      Category
+                    </button>
+                  </th>
+                  <th>Assigned</th>
+                  <th>Activity</th>
+                  <th>Available</th>
+                </tr>
+              </thead>
+              <tbody id="ledger"></tbody>
+            </table>
+          </div>
+          <footer class="pair" id="status">
+            <span id="count"></span
+            ><span class="hint"
+              ><kbd>/</kbd> Search &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> Navigate &nbsp;
+              <kbd>Enter</kbd> Edit</span
+            ><button id="clear" hidden>Clear selection</button>
+          </footer>
+        </section>
+        <aside id="inspector">
+          <div class="pair pane-title">
+            <h2 id="paneTitle">December overview</h2>
+            <button
+              class="icon"
+              id="dismiss"
+              data-icon="close"
+              aria-label="Close category details"
+            ></button>
+          </div>
+          <section id="details"></section>
+          <section class="summary">
+            <h2 id="breakdown">Monthly summary</h2>
+            <div id="totals"></div>
+          </section>
+          <details class="guide">
+            <summary>Reading your budget</summary>
+            <div id="legend"></div>
+            <p>
+              Bars show progress toward this month’s assignment target. Chips show what’s left after
+              spending.
+            </p>
+            <p>
+              Edit Assigned with math like 11+11. Enter saves. Escape or leaving the field cancels.
+              Sample months are independent. Reload to reset.
+            </p>
+          </details>
+        </aside>
+      </div>
+    </main>
+    <dialog id="modal">
+      <form id="move">
+        <div class="pair">
+          <h2>Assign money</h2>
+          <button type="button" class="icon" id="close" data-icon="close" aria-label="Cancel"></button>
+        </div>
+        <label>Category<select id="destination"></select></label
+        ><label
+          >Amount to add<input id="addition" required placeholder="0.00" autocomplete="off"
+        /></label>
+        <div class="pair"><small id="remaining"></small><button class="action">Assign</button></div>
+      </form>
+    </dialog>
+    <div id="notice" role="status"></div>
+    <script>
+      // Inline line icons keep the reference usable from file://.
+      const paths = {
+        pane: "M3 4h18v16H3zM15 4v16",
+        fold: "M7 3l5 5 5-5M7 21l5-5 5 5",
+        switcher: "M7 9l5-5 5 5m-10 6 5 5 5-5",
+        code: "M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16",
+        plus: "M12 4v16M4 12h16",
+        settings:
+          "M10 2h4l.6 2.6 2.3 1.3 2.5-.7 2 3.5-1.9 1.9v2.8l1.9 1.9-2 3.5-2.5-.7-2.3 1.3L14 22h-4l-.6-2.6-2.3-1.3-2.5.7-2-3.5 1.9-1.9v-2.8L2.6 8.7l2-3.5 2.5.7 2.3-1.3z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",
+        budget: "M3 5h18v14H3z M3 6l9 7 9-7",
+        swap: "M3 7h17l-4-4m5 14H4l4 4",
+        chart: "M4 19V9m8 10V4m8 15v-6",
+        left: "M15 6l-6 6 6 6",
+        right: "M9 6l6 6-6 6",
+        down: "M5 9l7 7 7-7",
+        arrow: "M4 12h16m-6-6 6 6-6 6",
+        undo: "M9 5l-6 6 6 6M3 11h11q7 0 7 8",
+        search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
+        close: "M6 6l12 12M6 18 18 6",
+        home: "M3 10l9-7 9 7v11h-6v-7H9v7H3z",
+        bolt: "M14 2 4 14h7l-1 8 10-12h-7z",
+        wifi: "M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M12 20h.1",
+        phone: "M6 2h12v20H6zM11 18h2",
+        cart: "M2 4h3l3 12h11l3-9H6M9 20h.4M18 20h.4",
+        fork: "M3 3v6q4 5 8 0V3M7 3v18M20 3q-5 3-5 11h5m0-11v18",
+        car: "M3 11l3-6h12l3 6v8H3zm0 0h18M6 15h2m8 0h2M5 19v2m14-2v2",
+        cup: "M3 8h14v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 9h2a3 3 0 0 1 0 6h-2M6 3v2m5-2v2",
+        plane: "M3 11l8-1 5-7h2l-2 7h4q4 2 0 4h-4l2 7h-2l-5-7-8-1z",
+        shield: "M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6",
+        music: "M10 18V5l10-2v13M10 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3",
+        play: "M3 4h18v16H3zM10 9l5 3-5 3z",
+        check: "M4 12l5 5L20 6",
+        up: "M12 20V4m-7 7 7-7 7 7",
+        short: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l3 2",
+        alert: "M12 3 2 21h20zM12 10v4m0 3v.2",
+      };
+      const icon = (k) => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]}"/></svg>`;
+      const $ = (id) => document.getElementById(id);
+      document
+        .querySelectorAll("[data-icon]")
+        .forEach((el) => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
+      $("budget-menu").onclick = (e) => {
+        const option = e.target.closest("button");
+        if (!option) return;
+        $("budget-menu").hidePopover();
+        notify(option.textContent.trim() + " · Not available in this mockup");
+      };
+      const fmt = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }),
+        money = (c) => fmt.format(c / 100),
+        sum = (a, f) => a.reduce((s, r) => s + f(r), 0);
+      // Illustrative account balances, not a reconciled ledger.
+      const accounts = {
+        Cash: [
+          ["Checking", 481225],
+          ["Savings", 1285000],
+          ["Apple Cash", 5890],
+        ],
+        Credit: [
+          ["Apple Card", -44393],
+          ["Chase Sapphire", -86214],
+        ],
+        Investments: [
+          ["Brokerage", 2548091],
+          ["Roth IRA", 4288000],
+        ],
+      };
+      $("accounts").innerHTML = Object.entries(accounts)
+        .map(
+          ([name, items]) =>
+            `<details class="accounts" open><summary class="pair"><span class="row">${icon("down")}${name}</span>${money(sum(items, (r) => r[1]))}</summary>${items.map(([n, v]) => `<div class="account pair"><span>${n}</span><span>${money(v)}</span></div>`).join("")}</details>`,
+        )
+        .join("");
+      // Amounts are cents. Each month is an isolated design fixture, not a forecast.
+      const groups = ["Monthly bills", "Everyday spending", "Savings goals", "Subscriptions"];
+      const seed = [
+        // group, label, icon, assigned, activity, carried in, monthly target
+        [0, "Mortgage", "home", 185000, -185000, 0, 185000],
+        [0, "Electricity", "bolt", 14500, -11240, 0, 14500],
+        [0, "Internet", "wifi", 7500, 0, 0, 7500],
+        [0, "Phone", "phone", 6500, -6500, 0, 6500],
+        [1, "Groceries", "cart", 54000, -34872, 0, 65000],
+        [1, "Dining out", "fork", 20000, -21850, 0, 20000],
+        [1, "Transportation", "car", 18000, -8264, 0, 15000],
+        [1, "Coffee", "cup", 6000, -3375, 0, 6000],
+        [2, "Emergency fund", "shield", 50000, 0, 900000, 50000],
+        [2, "Travel", "plane", 25000, 0, 115000, 40000],
+        [3, "Spotify", "music", 1299, -1299, 0, 1299],
+        [3, "Streaming", "play", 2499, 0, 0, 2499],
+      ];
+      const months = ["November 2026", "December 2026", "January 2027"].map((name, i) => {
+        const rows = seed.map(([group, name, glyph, a, v, c, t], id) => ({
+          id,
+          group,
+          name,
+          glyph,
+          a: i === 2 ? 0 : a,
+          v: i === 2 ? 0 : i === 0 ? -a : v,
+          c,
+          t,
+        }));
+        return {
+          name,
+          rows,
+          pool: i === 2 ? 550000 : sum(rows, (r) => r.a) + (i ? 124650 : 0),
+          history: [],
+        };
+      });
+      let month = 1,
+        selected = null,
+        filter = "All",
+        collapsed = new Set(),
+        timer;
+      const current = () => months[month],
+        available = (r) => r.c + r.a + r.v,
+        ready = () => current().pool - sum(current().rows, (r) => r.a);
+      const states = {
+        zero: ["Spent in full", ""],
+        over: ["Overspent", "alert"],
+        short: ["Underfunded", "short"],
+        extra: ["Above target", "up"],
+        ok: ["Funded", "check"],
+      };
+      const state = (r) =>
+        available(r) < 0
+          ? "over"
+          : r.a < r.t
+            ? "short"
+            : !available(r)
+              ? "zero"
+              : r.a > r.t
+                ? "extra"
+                : "ok";
+      const chip = (s, v) =>
+        `<span class="chip ${s}" role="img" aria-label="${states[s][0]}: ${money(v)}" title="${states[s][0]}">${states[s][1] ? icon(states[s][1]) : ""}${money(v)}</span>`;
+      $("legend").innerHTML = Object.entries(states)
+        .map(
+          ([s, [label]]) =>
+            `<div class="pair">${label}${chip(s, { zero: 0, over: -1850, short: 5000, extra: 9000, ok: 3000 }[s])}</div>`,
+        )
+        .join("");
+      function render() {
+        const { name, rows, history } = current(),
+          balance = ready(),
+          a = sum(rows, (r) => r.a),
+          v = sum(rows, (r) => r.v),
+          c = sum(rows, (r) => r.c);
+        document.querySelector("h1").textContent = name;
+        $("prev").disabled = month === 0;
+        $("next").disabled = month === 2;
+        $("undo").disabled = !history.length;
+        $("ready").textContent = money(balance);
+        $("readyLabel").textContent =
+          balance < 0 ? "Overassigned" : balance ? "Ready to Assign" : "All money assigned";
+        $("ready")
+          .closest(".ready")
+          .classList.toggle("debt", balance < 0);
+        $("assign").disabled = balance <= 0;
+        const tests = {
+          All: (r) => true,
+          Underfunded: (r) => state(r) === "short",
+          Overspent: (r) => state(r) === "over",
+          "Above target": (r) => state(r) === "extra",
+        };
+        $("filters").innerHTML = Object.keys(tests)
+          .map(
+            (k) =>
+              `<button aria-pressed="${filter === k}" data-filter="${k}">${k}${k === "All" ? "" : `<b>${rows.filter(tests[k]).length}</b>`}</button>`,
+          )
+          .join("");
+        const match = (r) =>
+          tests[filter](r) && r.name.toLowerCase().includes($("search").value.toLowerCase());
+        const visible = rows.filter((r) => match(r) && !collapsed.has(r.group));
+        if (!visible.some((r) => r.id === selected)) selected = null;
+        $("count").textContent = visible.length + " of " + rows.length + " categories";
+        const byGroup = groups.map((g, i) => rows.filter((r) => r.group === i));
+        $("ledger").innerHTML =
+          byGroup
+            .map((group, i) => {
+              const list = group.filter(match);
+              if (!list.length) return "";
+              const open = !collapsed.has(i),
+                head = `<tr class="group"><th scope="row"><button class="row" data-group="${i}" aria-expanded="${open}">${icon(open ? "down" : "right")}${groups[i]}</button></th>${[(r) => r.a, (r) => r.v, available].map((f) => `<td>${money(sum(list, f))}</td>`).join("")}</tr>`;
+              return (
+                head +
+                (!open
+                  ? ""
+                  : list
+                      .map(
+                        (r) =>
+                          `<tr class="entry" data-row="${r.id}"><th scope="row"><button class="category row" aria-pressed="false">${icon(r.glyph)}<span>${r.name}<span style="display:block" class="track ${state(r)}" title="Monthly target: ${money(r.t)}"><i style="width:${Math.min(100, (r.a / r.t) * 100)}%"></i></span></span></button></th><td><input autocomplete="off" class="amount" aria-label="${r.name} assigned" data-id="${r.id}" value="${money(r.a)}"></td><td class="dim">${money(r.v)}</td><td>${chip(state(r), available(r))}</td></tr>`,
+                      )
+                      .join(""))
+              );
+            })
+            .join("") ||
+          '<tr><td colspan="4" style="text-align:center">No matching categories</td></tr>';
+        inspect();
+      }
+      const narrow = () => matchMedia("(max-width:1139px)").matches;
+      const gap = (r) => Math.max(0, r.t - r.a, -available(r));
+      function inspect() {
+        const { rows, name } = current(),
+          r = rows[selected],
+          list = r ? [r] : rows;
+        document.querySelectorAll("[data-row]").forEach((tr) => {
+          const active = Number(tr.dataset.row) === selected;
+          tr.classList.toggle("selected", active);
+          tr.querySelector("button").setAttribute("aria-pressed", active);
+        });
+        $("clear").hidden = !r;
+        $("dismiss").hidden = !r && !narrow();
+        $("paneTitle").textContent = r ? r.name : name.split(" ")[0] + " overview";
+        $("breakdown").textContent = r ? "Balance breakdown" : "Monthly summary";
+        const amounts = [
+          ["Carried over", sum(list, (x) => x.c)],
+          ["Assigned", sum(list, (x) => x.a)],
+          ["Activity", sum(list, (x) => x.v)],
+          ["Available", sum(list, available)],
+        ];
+        $("totals").innerHTML = amounts
+          .map(
+            ([k, n], i) =>
+              `<div class="pair ${i === 3 ? "total" : ""}"><span>${k}</span>${money(n)}</div>`,
+          )
+          .join("");
+        const needs = list.filter((x) => gap(x) > 0).sort((x, y) => available(x) - available(y)),
+          total = sum(needs, gap);
+        const fund = total
+          ? `<button class="action row" id="fund" ${total > ready() ? "disabled" : ""}>${r ? "Assign" : "Fund all"} ${money(total)}</button>${total > ready() ? "<p>Not enough left to assign.</p>" : ""}`
+          : "";
+        $("details").innerHTML = r
+          ? `
+<div class="pair"><small>Available</small>${chip(state(r), available(r))}</div>
+<div class="pair target"><h3>Monthly target</h3>${money(r.t)}</div>
+<div class="track ${state(r)}"><i style="width:${Math.min(100, (r.a / r.t) * 100)}%"></i></div>
+<p>${available(r) < 0 ? money(-available(r)) + " overspent." : r.a < r.t ? money(gap(r)) + " still needed this month." : r.a > r.t ? money(r.a - r.t) + " assigned above target." : "Monthly target met."}</p>${fund}
+<button class="outline icon" style="width:100%;margin-top:10px" id="edit">Edit assigned</button>`
+          : `<div class="pair"><h3>${total ? "Needs funding" : "Fully funded"}</h3><small>${needs.length ? money(total) : icon("check")}</small></div>
+${needs.map((x) => `<button class="pair issue ${state(x)}" data-jump="${x.id}"><span class="row">${icon(states[state(x)][1])}${x.name}</span>${money(gap(x))}</button>`).join("")}${fund}`;
+        if (total)
+          $("fund").onclick = () => {
+            apply(needs.map((x) => [x, x.a + gap(x)]));
+            notify("Assigned " + money(total));
+          };
+        if (r)
+          $("edit").onclick = () => {
+            $("inspector").classList.remove("open");
+            field(r.id)?.focus();
+          };
+      }
+      const field = (id) => document.querySelector(`input[data-id="${id}"]`);
+      function select(id, open = true) {
+        selected = id;
+        inspect();
+        $("inspector").classList.toggle("open", open && id !== null);
+      }
+      $("details").onclick = (e) => {
+        const b = e.target.closest("[data-jump]");
+        if (!b) return;
+        const id = Number(b.dataset.jump);
+        filter = "All";
+        $("search").value = "";
+        collapsed.delete(current().rows[id].group);
+        render();
+        select(id);
+        field(id).scrollIntoView({ block: "nearest" });
+      };
+      $("dismiss").onclick = $("clear").onclick = () => select(null);
+      $("paneToggle").onclick = () => {
+        $("inspector").classList.toggle("open");
+        inspect();
+      };
+      window.addEventListener("resize", () => {
+        $("dismiss").hidden = selected === null && !narrow();
+      });
+      $("collapse").onclick = () => {
+        collapsed = collapsed.size ? new Set() : new Set(groups.keys());
+        render();
+      };
+      document.addEventListener("keydown", (e) => {
+        if ($("modal").open || document.querySelector(":popover-open") || e.altKey) return;
+        if ((e.ctrlKey || e.metaKey) && e.key === "z" && !e.target.matches("input")) {
+          e.preventDefault();
+          $("undo").click();
+          return;
+        }
+        if (e.ctrlKey || e.metaKey) return;
+        if (e.target.matches("input")) {
+          if (e.target === $("search") && e.key === "Escape") $("find").click();
+          return;
+        }
+        if (e.key === "/") {
+          e.preventDefault();
+          if ($("search").hidden) $("find").click();
+          $("search").select();
+        }
+        if (e.key === "Escape") select(null);
+        if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+          const ids = Array.from(document.querySelectorAll("[data-row]"), (t) => Number(t.dataset.row));
+          if (!ids.length) return;
+          e.preventDefault();
+          const idx = ids.indexOf(selected),
+            id = ids[Math.max(0, Math.min(ids.length - 1, idx + (e.key === "ArrowDown" ? 1 : -1)))];
+          select(id, false);
+          document.querySelector(`[data-row="${id}"] button`).focus();
+        }
+        if (
+          e.key === "Enter" &&
+          selected !== null &&
+          (e.target === document.body || e.target.matches(".category"))
+        ) {
+          e.preventDefault();
+          field(selected)?.focus();
+        }
+      });
+      // Only decimal addition and subtraction are modeled here. No evaluation of JS.
+      function parse(raw) {
+        const s = raw.trim().replace(/\s*([+-])\s*/g, "$1");
+        if (
+          !/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?(?:[+-]\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?)*$/.test(
+            s,
+          )
+        )
+          return null;
+        const n = sum(s.replace(/[$,]/g, "").match(/[+-]?[\d.]+/g), (part) => {
+          const [whole, frac = ""] = part.replace(/^[+-]/, "").split(".");
+          return (part.startsWith("-") ? -1 : 1) * (Number(whole) * 100 + Number(frac.padEnd(2, "0")));
+        });
+        return Number.isSafeInteger(n) && n >= 0 && n <= 999999999 ? n : null;
+      }
+      function notify(msg) {
+        clearTimeout(timer);
+        $("notice").textContent = msg;
+        timer = setTimeout(() => ($("notice").textContent = ""), 3200);
+      }
+      function apply(changes) {
+        current().history.push(changes.map(([r]) => [r, r.a]));
+        for (const [r, n] of changes) r.a = n;
+        render();
+      }
+      function commit(r, n) {
+        if (r.a !== n) apply([[r, n]]);
+        else render();
+      }
+      $("ledger").onfocusin = (e) => {
+        const t = e.target;
+        if (t.matches("input")) {
+          select(Number(t.dataset.id), false);
+          t.value = (current().rows[t.dataset.id].a / 100).toFixed(2);
+          t.select();
+        }
+      };
+      $("ledger").onfocusout = (e) => {
+        const t = e.target;
+        if (t.matches("input")) {
+          t.value = money(current().rows[t.dataset.id].a);
+          t.removeAttribute("aria-invalid");
+        }
+      };
+      $("ledger").onkeydown = (e) => {
+        const t = e.target;
+        if (!t.matches("input")) return;
+        if (e.key === "Escape") t.blur();
+        if (e.key === "Enter") {
+          const n = parse(t.value);
+          if (n === null) {
+            notify("Enter zero or more. Try 11+11 or 20-5.");
+            t.setAttribute("aria-invalid", "true");
+            return;
+          }
+          const id = Number(t.dataset.id);
+          commit(current().rows[id], n);
+          document.querySelector(`[data-row="${id}"] .category`)?.focus({ preventScroll: true });
+        }
+      };
+      $("ledger").onclick = (e) => {
+        if (e.target.matches("input")) return;
+        const entry = e.target.closest("[data-row]");
+        if (entry) {
+          const id = Number(entry.dataset.row);
+          select(selected === id ? null : id);
+          return;
+        }
+        const b = e.target.closest("button");
+        if (!b) return;
+        const i = Number(b.dataset.group);
+        collapsed.has(i) ? collapsed.delete(i) : collapsed.add(i);
+        render();
+        document.querySelector(`[data-group="${i}"]`).focus();
+      };
+      $("filters").onclick = (e) => {
+        filter = e.target.closest("button")?.dataset.filter || filter;
+        collapsed.clear();
+        render();
+      };
+      $("undo").onclick = () => {
+        for (const [r, a] of current().history.pop()) r.a = a;
+        render();
+      };
+      $("search").oninput = () => {
+        collapsed.clear();
+        render();
+      };
+      $("find").onclick = () => {
+        $("search").hidden = !$("search").hidden;
+        $("search").value = "";
+        render();
+        $("search").focus();
+      };
+      function change(step) {
+        select(null);
+        month += step;
+        filter = "All";
+        collapsed.clear();
+        $("search").value = "";
+        render();
+      }
+      $("prev").onclick = () => change(-1);
+      $("next").onclick = () => change(1);
+      $("assign").onclick = () => {
+        $("destination").innerHTML = current()
+          .rows.map((r) => `<option value="${r.id}">${r.name}</option>`)
+          .join("");
+        if (selected !== null) $("destination").value = selected;
+        $("addition").value = "";
+        $("addition").setCustomValidity("");
+        $("remaining").textContent = money(ready()) + " left";
+        $("modal").showModal();
+        $("addition").focus();
+      };
+      $("close").onclick = () => $("modal").close();
+      $("addition").oninput = () => $("addition").setCustomValidity("");
+      $("move").onsubmit = (e) => {
+        e.preventDefault();
+        const n = parse($("addition").value),
+          r = current().rows[$("destination").value];
+        if (!n || n > ready()) {
+          $("addition").setCustomValidity("Enter a positive amount within Ready to Assign.");
+          $("addition").reportValidity();
+          return;
+        }
+        $("modal").close();
+        commit(r, r.a + n);
+        notify(`Added ${money(n)} to ${r.name}`);
+      };
+      render();
+    </script>
+  </body>
+</html>

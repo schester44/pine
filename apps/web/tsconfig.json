@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "target": "esnext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "jsx": "preserve",
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "incremental": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@pine/db": ["../../packages/db/src/index"],
+      "@pine/db/*": ["../../packages/db/src/*"],
+      "@pine/queues": ["../../packages/queues/src/index"],
+      "@pine/queues/*": ["../../packages/queues/src/*"],
+      "@pine/budget": ["../../packages/budget/src/index"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "**/*.ts", "**/*.tsx", "**/*.mts"],
+  "exclude": ["**/node_modules", "**/.*/*", "dist", ".output"]
+}

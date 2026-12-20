@@ -1,0 +1,136 @@
+import { CircleAlert, CircleHelp, Pencil } from "lucide-react";
+import { Amount, MoneyText, useMoney } from "@/components/budget/demo-mode";
+import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+export type HeaderPill = {
+  label: string;
+  value: number;
+  tone?: "warn" | "neg" | "pos" | "neutral";
+  alert?: boolean;
+  help?: string;
+};
+
+/**
+ * Account header: title and meta on top, then the balance equation
+ * (cleared + uncleared = working) with optional pills on the right (card payment details).
+ */
+export function AccountHeader({
+  title,
+  meta,
+  stats,
+  pills,
+  primary,
+  actions,
+}: {
+  title: string;
+  meta?: Array<{ icon?: React.ReactNode; label: React.ReactNode; title?: string }>;
+  stats: Array<{ label: string; value: number; icon?: React.ReactNode }>;
+  pills?: HeaderPill[];
+  primary?: { label: string; onClick: () => void };
+  actions?: Array<{ label: string; onSelect: () => void; destructive?: boolean }>;
+}) {
+  const money = useMoney();
+  return (
+    <header>
+      <div className="flex items-start gap-4 px-2 pb-5 pt-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="page-title truncate">{title}</h1>
+          {meta && meta.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-3">
+              {meta.map((m, i) => (
+                <span key={i} title={m.title} className="flex items-center gap-1.5">
+                  {m.icon}
+                  {m.label}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        {actions && actions.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className="flex size-10 items-center justify-center rounded-full bg-surface text-ink-2 shadow-card transition-colors hover:text-ink"
+              aria-label="Edit account"
+            >
+              <Pencil className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-44 rounded-xl p-1">
+              {actions.map((a) => (
+                <DropdownMenuItem key={a.label} onClick={a.onSelect} className={cn("rounded-lg text-[13px]", a.destructive && "text-neg")}>
+                  {a.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        {primary && (
+          <button
+            onClick={primary.onClick}
+            className="flex h-10 items-center rounded-full bg-brand px-5 text-[14px] font-semibold text-brand-ink transition-[filter] hover:brightness-110"
+          >
+            {primary.label}
+          </button>
+        )}
+      </div>
+
+      {(stats.length > 0 || (pills && pills.length > 0)) && (
+      <div className="card mb-4 flex flex-wrap items-center gap-x-10 gap-y-3 px-6 py-5">
+        <div className="flex items-center gap-5">
+          {stats.map((s, i) => (
+            <div key={s.label} className="flex items-center gap-5">
+              {i > 0 && (
+                <span className="text-[18px] font-light text-ink-3/70">{i === stats.length - 1 && stats.length > 2 ? "=" : "+"}</span>
+              )}
+              <div>
+                <Amount cents={s.value} className={cn("figure-md block tabular-nums", s.value < 0 && "text-neg")} />
+                <div className="flex items-center gap-1 text-[12px] font-medium text-ink-3">
+                  {s.icon}
+                  {s.label}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        {pills && pills.length > 0 && (
+          <div className="ml-auto flex items-center gap-8">
+            {pills.map((p) => (
+              <div key={p.label} className="flex flex-col items-start gap-1">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[14px] font-bold tabular-nums",
+                    p.tone === "warn" && "bg-warn text-warn-ink",
+                    p.tone === "neg" && "bg-neg text-neg-ink",
+                    p.tone === "pos" && "bg-pos text-pos-ink",
+                    (!p.tone || p.tone === "neutral") && "bg-surface-3 text-ink-2",
+                  )}
+                >
+                  {p.alert && <CircleAlert className="size-3.5" strokeWidth={2.75} />}
+                  {money(p.value)}
+                </span>
+                <span className="flex items-center gap-1 text-[12px] font-medium text-ink-3">
+                  {p.help && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <CircleHelp className="size-3.5 cursor-help" aria-label={`About ${p.label}`} />
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-64"><MoneyText>{p.help}</MoneyText></TooltipContent>
+                    </Tooltip>
+                  )}
+                  {p.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      )}
+    </header>
+  );
+}

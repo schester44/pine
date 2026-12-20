@@ -1,0 +1,15 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  "@prisma/engines": true
+  "@tanstack/react-router": false
+  "@tanstack/react-start": false
+  esbuild: true
+  prisma: true
+  protobufjs: true
+permissions:
+  "@tanstack/react-router":
+    skills: false
+  "@tanstack/react-start":
+    skills: false

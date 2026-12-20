@@ -1,0 +1,57 @@
+# Dependencies (will be installed fresh)
+node_modules
+**/node_modules
+
+# Build outputs (will be built fresh)
+dist
+**/dist
+.output
+**/.output
+.turbo
+**/.turbo
+.nitro
+**/.nitro
+.tanstack
+**/.tanstack
+**/*.tsbuildinfo
+
+# Development files
+**/.env
+**/.env.*
+
+# Personal data used by the local seed (never ship it in an image)
+packages/db/seed-data/
+.uploads
+**/.uploads
+
+# Git
+.git
+.gitignore
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Logs
+**/*.log
+logs/
+npm-debug.log*
+pnpm-debug.log*
+
+# OS files
+**/.DS_Store
+Thumbs.db
+
+# Test files
+coverage
+.nyc_output
+*.test.ts
+*.spec.ts
+__tests__
+
+# Docs
+docs/
+README.md
+

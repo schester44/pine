@@ -1,0 +1,916 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+generator dbml {
+  provider              = "prisma-dbml-generator"
+  includeRelationFields = false
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false) @map("email_verified")
+  image         String?
+  role          String    @default("user")
+  banned        Boolean   @default(false)
+  banReason     String?   @map("ban_reason")
+  banExpires    DateTime? @map("ban_expires") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime? @map("updated_at") @db.Timestamptz(6)
+
+  sessions    Session[]
+  accounts    Account[]
+  members     Member[]
+  invitations Invitation[]
+
+  budgets             Budget[]
+  createdTransactions Transaction[] @relation("TransactionCreatedBy")
+
+  oauthClients       OauthClient[]
+  oauthRefreshTokens OauthRefreshToken[]
+  oauthAccessTokens  OauthAccessToken[]
+  oauthConsents      OauthConsent[]
+
+  @@map("users")
+}
+
+model Session {
+  id                   String   @id
+  expiresAt            DateTime @map("expires_at")
+  token                String   @unique
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @default(now()) @map("updated_at")
+  ipAddress            String?  @map("ip_address")
+  userAgent            String?  @map("user_agent")
+  userId               String   @map("user_id")
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeOrganizationId String?  @map("active_organization_id")
+  impersonatedBy       String?  @map("impersonated_by")
+
+  oauthRefreshTokens OauthRefreshToken[]
+  oauthAccessTokens  OauthAccessToken[]
+
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @unique @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @default(now()) @map("updated_at")
+
+  @@map("accounts")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime  @map("expires_at")
+  createdAt  DateTime? @map("created_at")
+  updatedAt  DateTime? @map("updated_at")
+
+  @@map("verifications")
+}
+
+model Organization {
+  id        String    @id
+  name      String
+  slug      String?
+  logo      String?
+  metadata  String?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime? @map("updated_at") @db.Timestamptz(6)
+
+  members          Member[]
+  invitations      Invitation[]
+  budgets          Budget[]
+
+  @@map("organizations")
+}
+
+model Member {
+  id             String       @id
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           String
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@map("members")
+}
+
+// ─── Better Auth: JWT signing keys, OAuth provider (MCP) and personal API keys ───
+
+model Jwks {
+  id         String    @id
+  publicKey  String    @map("public_key")
+  privateKey String    @map("private_key")
+  createdAt  DateTime  @map("created_at") @db.Timestamptz(6)
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz(6)
+  alg        String?
+  crv        String?
+
+  @@map("jwks")
+}
+
+model OauthClient {
+  id                               String                @id
+  clientId                         String                @map("client_id")
+  clientSecret                     String?               @map("client_secret")
+  clientDiscoveryId                String?               @map("client_discovery_id")
+  disabled                         Boolean?              @default(false)
+  skipConsent                      Boolean?              @map("skip_consent")
+  enableEndSession                 Boolean?              @map("enable_end_session")
+  subjectType                      String?               @map("subject_type")
+  scopes                           String[]
+  clientCredentialsScopes          String[]              @default([]) @map("client_credentials_scopes")
+  userId                           String?               @map("user_id")
+  user                             User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt                        DateTime?             @map("created_at") @db.Timestamptz(6)
+  updatedAt                        DateTime?             @map("updated_at") @db.Timestamptz(6)
+  name                             String?
+  uri                              String?
+  icon                             String?
+  contacts                         String[]
+  tos                              String?
+  policy                           String?
+  softwareId                       String?               @map("software_id")
+  softwareVersion                  String?               @map("software_version")
+  softwareStatement                String?               @map("software_statement")
+  redirectUris                     String[]              @map("redirect_uris")
+  postLogoutRedirectUris           String[]              @map("post_logout_redirect_uris")
+  backchannelLogoutUri             String?               @map("backchannel_logout_uri")
+  backchannelLogoutSessionRequired Boolean?              @map("backchannel_logout_session_required")
+  tokenEndpointAuthMethod          String?               @map("token_endpoint_auth_method")
+  applicationType                  String?               @map("application_type")
+  jwks                             String?
+  jwksUri                          String?               @map("jwks_uri")
+  grantTypes                       String[]              @map("grant_types")
+  responseTypes                    String[]              @map("response_types")
+  requirePKCE                      Boolean?              @map("require_pkce")
+  dpopBoundAccessTokens            Boolean?              @default(false) @map("dpop_bound_access_tokens")
+  referenceId                      String?               @map("reference_id")
+  metadata                         Json?
+  clientResources                  OauthClientResource[]
+  refreshTokens                    OauthRefreshToken[]
+  accessTokens                     OauthAccessToken[]
+  consents                         OauthConsent[]
+
+  @@unique([clientId])
+  @@index([userId])
+  @@map("oauth_clients")
+}
+
+model OauthResource {
+  id                            String                @id
+  identifier                    String
+  name                          String
+  accessTokenTtl                Int?                  @map("access_token_ttl")
+  refreshTokenTtl               Int?                  @map("refresh_token_ttl")
+  signingAlgorithm              String?               @map("signing_algorithm")
+  signingKeyId                  String?               @map("signing_key_id")
+  allowedScopes                 String[]              @map("allowed_scopes")
+  customClaims                  Json?                 @map("custom_claims")
+  dpopBoundAccessTokensRequired Boolean?              @default(false) @map("dpop_bound_access_tokens_required")
+  disabled                      Boolean?              @default(false)
+  createdAt                     DateTime?             @map("created_at") @db.Timestamptz(6)
+  updatedAt                     DateTime?             @map("updated_at") @db.Timestamptz(6)
+  policyVersion                 Int?                  @default(1) @map("policy_version")
+  metadata                      Json?
+  clientResources               OauthClientResource[]
+
+  @@unique([identifier])
+  @@map("oauth_resources")
+}
+
+model OauthClientResource {
+  id         String        @id
+  clientId   String        @map("client_id")
+  client     OauthClient   @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  resourceId String        @map("resource_id")
+  resource   OauthResource @relation(fields: [resourceId], references: [identifier], onDelete: Cascade)
+  metadata   Json?
+  createdAt  DateTime?     @map("created_at") @db.Timestamptz(6)
+
+  @@unique([clientId, resourceId], map: "oauthClientResource_clientId_resourceId_uidx")
+  @@index([clientId])
+  @@index([resourceId])
+  @@map("oauth_client_resources")
+}
+
+model OauthRefreshToken {
+  id                      String             @id
+  token                   String
+  clientId                String             @map("client_id")
+  client                  OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  sessionId               String?            @map("session_id")
+  session                 Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  userId                  String             @map("user_id")
+  user                    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referenceId             String?            @map("reference_id")
+  authorizationCodeId     String?            @map("authorization_code_id")
+  resources               String[]
+  requestedUserInfoClaims String[]           @map("requested_user_info_claims")
+  expiresAt               DateTime           @map("expires_at") @db.Timestamptz(6)
+  createdAt               DateTime           @map("created_at") @db.Timestamptz(6)
+  revoked                 DateTime?          @db.Timestamptz(6)
+  rotatedAt               DateTime?          @map("rotated_at") @db.Timestamptz(6)
+  rotationReplayResponse  String?            @map("rotation_replay_response")
+  rotationReplayExpiresAt DateTime?          @map("rotation_replay_expires_at") @db.Timestamptz(6)
+  authTime                DateTime?          @map("auth_time") @db.Timestamptz(6)
+  confirmation            Json?
+  scopes                  String[]
+  accessTokens            OauthAccessToken[]
+
+  @@unique([token])
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+  @@map("oauth_refresh_tokens")
+}
+
+model OauthAccessToken {
+  id                      String             @id
+  token                   String
+  clientId                String             @map("client_id")
+  client                  OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  sessionId               String?            @map("session_id")
+  session                 Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  userId                  String?            @map("user_id")
+  user                    User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referenceId             String?            @map("reference_id")
+  authorizationCodeId     String?            @map("authorization_code_id")
+  resources               String[]
+  requestedUserInfoClaims String[]           @map("requested_user_info_claims")
+  refreshId               String?            @map("refresh_id")
+  refresh                 OauthRefreshToken? @relation(fields: [refreshId], references: [id], onDelete: Cascade)
+  expiresAt               DateTime           @map("expires_at") @db.Timestamptz(6)
+  createdAt               DateTime           @map("created_at") @db.Timestamptz(6)
+  revoked                 DateTime?          @db.Timestamptz(6)
+  confirmation            Json?
+  scopes                  String[]
+
+  @@unique([token])
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+  @@index([refreshId])
+  @@map("oauth_access_tokens")
+}
+
+model OauthConsent {
+  id                      String      @id
+  clientId                String      @map("client_id")
+  client                  OauthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  userId                  String?     @map("user_id")
+  user                    User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referenceId             String?     @map("reference_id")
+  resources               String[]
+  requestedUserInfoClaims String[]    @map("requested_user_info_claims")
+  scopes                  String[]
+  createdAt               DateTime    @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime    @map("updated_at") @db.Timestamptz(6)
+
+  @@index([clientId])
+  @@index([userId])
+  @@map("oauth_consents")
+}
+
+model OauthClientAssertion {
+  id        String   @id
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@map("oauth_client_assertions")
+}
+
+model Apikey {
+  id                  String    @id
+  configId            String    @default("default") @map("config_id")
+  name                String?
+  start               String?
+  referenceId         String    @map("reference_id")
+  prefix              String?
+  key                 String
+  refillInterval      Int?      @map("refill_interval")
+  refillAmount        Int?      @map("refill_amount")
+  lastRefillAt        DateTime? @map("last_refill_at") @db.Timestamptz(6)
+  enabled             Boolean?  @default(true)
+  rateLimitEnabled    Boolean?  @default(true) @map("rate_limit_enabled")
+  rateLimitTimeWindow Int?      @default(86400000) @map("rate_limit_time_window")
+  rateLimitMax        Int?      @default(10) @map("rate_limit_max")
+  requestCount        Int?      @default(0) @map("request_count")
+  remaining           Int?
+  lastRequest         DateTime? @map("last_request") @db.Timestamptz(6)
+  expiresAt           DateTime? @map("expires_at") @db.Timestamptz(6)
+  createdAt           DateTime  @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @map("updated_at") @db.Timestamptz(6)
+  permissions         String?
+  metadata            String?
+
+  @@index([configId])
+  @@index([referenceId])
+  @@index([key])
+  @@map("auth_api_keys")
+}
+
+model Invitation {
+  id             String       @id
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           String       @default("member")
+  status         String       @default("pending")
+  expiresAt      DateTime     @map("expires_at")
+  inviterId      String       @map("inviter_id")
+  user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("invitations")
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// Budgeting
+//
+// Conventions:
+// - Money is Int in cents. Negative = outflow. JS numbers are exact for these values.
+// - Dates are @db.Date (no time). Months are the first day of the month.
+// - Soft deletes (deleted_at) on user-entered financial data.
+// - Organization = household. Each member owns their own Budget(s); members can
+//   view each other's budgets. Cross-budget sharing (shared accounts, jointly
+//   funded categories) is not modeled yet; see CLAUDE.md.
+// - Available / Activity / Ready to Assign are computed, never stored here.
+// ════════════════════════════════════════════════════════════════════════════
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CASH
+  CREDIT_CARD
+  LINE_OF_CREDIT
+  MORTGAGE
+  AUTO_LOAN
+  STUDENT_LOAN
+  PERSONAL_LOAN
+  OTHER_LOAN
+  INVESTMENT
+  OTHER_ASSET
+  OTHER_LIABILITY
+
+  @@map("account_type")
+}
+
+enum CategoryKind {
+  NORMAL
+  READY_TO_ASSIGN // one per budget; inflows categorized here feed Ready to Assign
+  CREDIT_CARD_PAYMENT // one per credit card / line of credit account
+
+  @@map("category_kind")
+}
+
+enum ClearedStatus {
+  UNCLEARED
+  CLEARED
+  RECONCILED
+
+  @@map("cleared_status")
+}
+
+enum FlagColor {
+  RED
+  ORANGE
+  YELLOW
+  GREEN
+  BLUE
+  PURPLE
+
+  @@map("flag_color")
+}
+
+enum PayeeCategoryMode {
+  HISTORY
+  FIXED
+  NONE
+}
+
+enum TargetCadence {
+  WEEKLY // amount per occurrence of day_of_week
+  MONTHLY // amount by day_of_month (null = last day)
+  YEARLY // amount by due_date, repeating yearly
+  CUSTOM // amount by due_date, every N months/years, optionally one-time
+  DEBT // monthly payment toward a linked loan account
+
+  @@map("target_cadence")
+}
+
+enum TargetBehavior {
+  SET_ASIDE // assign the amount again each period
+  REFILL // top the balance up to the amount each period
+
+  @@map("target_behavior")
+}
+
+enum TargetUnit {
+  MONTH
+  YEAR
+
+  @@map("target_unit")
+}
+
+enum Frequency {
+  NEVER
+  DAILY
+  WEEKLY
+  EVERY_OTHER_WEEK
+  TWICE_A_MONTH
+  EVERY_4_WEEKS
+  MONTHLY
+  EVERY_OTHER_MONTH
+  EVERY_3_MONTHS
+  EVERY_4_MONTHS
+  TWICE_A_YEAR
+  YEARLY
+  EVERY_OTHER_YEAR
+
+  @@map("frequency")
+}
+
+model Budget {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id")
+  ownerId        String    @map("owner_id")
+  name           String    @db.VarChar(255)
+  currencyCode   String    @default("USD") @map("currency_code") @db.VarChar(3)
+  firstMonth     DateTime  @map("first_month") @db.Date
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  organization    Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  owner           User                   @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  accounts        BudgetAccount[]
+  categoryGroups  CategoryGroup[]
+  categories      Category[]
+  payees          Payee[]
+  payeeAliases    PayeeAlias[]
+  payeeRenames    PayeeRenameRule[]
+  bankConnections BankConnection[]
+  rules           Rule[]
+  transactions    Transaction[]
+  scheduled       ScheduledTransaction[]
+  changeSets      ChangeSet[]
+
+  @@index([organizationId])
+  @@index([ownerId])
+  @@map("budgets")
+}
+
+// Named BudgetAccount because Better Auth owns the `Account` model.
+model BudgetAccount {
+  id                 String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetId           String      @map("budget_id") @db.Uuid
+  name               String      @db.VarChar(255)
+  type               AccountType
+  onBudget           Boolean     @map("on_budget")
+  closed             Boolean     @default(false)
+  sortOrder          Int         @default(0) @map("sort_order")
+  note               String?
+  lastReconciledAt   DateTime?   @map("last_reconciled_at") @db.Timestamptz(6)
+  // Saved CSV column mapping for file imports into this account (see @pine/budget csv.ts).
+  importMapping      Json?       @map("import_mapping") @db.JsonB
+  // Loans: original amount borrowed (for "% remaining"); terms live in LoanTerms.
+  loanOriginalAmount Int?        @map("loan_original_amount")
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  budget           Budget                 @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  transactions     Transaction[]          @relation("TransactionAccount")
+  transferPayee    Payee?                 @relation("PayeeTransferAccount")
+  paymentCategory  Category?              @relation("CategoryLinkedAccount")
+  scheduled        ScheduledTransaction[] @relation("ScheduledAccount")
+  loanTerms        LoanTerms[]
+  loanCategory     Category?              @relation("CategoryLoan")
+  bankLink         BankAccountLink?
+  holdingSnapshots HoldingSnapshot[]
+
+  @@index([budgetId])
+  @@map("budget_accounts")
+}
+
+model CategoryGroup {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetId  String    @map("budget_id") @db.Uuid
+  name      String    @db.VarChar(255)
+  sortOrder Int       @default(0) @map("sort_order")
+  hidden    Boolean   @default(false)
+  // System groups ("Internal", "Credit Card Payments") are not user-deletable.
+  isSystem  Boolean   @default(false) @map("is_system")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  budget     Budget     @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  categories Category[]
+
+  @@index([budgetId])
+  @@map("category_groups")
+}
+
+model Category {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetId        String       @map("budget_id") @db.Uuid
+  groupId         String       @map("group_id") @db.Uuid
+  name            String       @db.VarChar(255)
+  kind            CategoryKind @default(NORMAL)
+  // Set for CREDIT_CARD_PAYMENT categories.
+  linkedAccountId String?      @unique @map("linked_account_id") @db.Uuid
+  // The loan this category pays off (YNAB's "paired plan category").
+  loanAccountId   String?      @unique @map("loan_account_id") @db.Uuid
+  sortOrder       Int          @default(0) @map("sort_order")
+  hidden          Boolean      @default(false)
+  note            String?
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz(6)
+
+  budget           Budget                 @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  group            CategoryGroup          @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  linkedAccount    BudgetAccount?         @relation("CategoryLinkedAccount", fields: [linkedAccountId], references: [id], onDelete: Restrict)
+  loanAccount      BudgetAccount?         @relation("CategoryLoan", fields: [loanAccountId], references: [id], onDelete: SetNull)
+  months           CategoryMonth[]
+  target           Target?
+  transactions     Transaction[]
+  subtransactions  Subtransaction[]
+  defaultForPayees Payee[]                @relation("PayeeDefaultCategory")
+  scheduled        ScheduledTransaction[]
+
+  @@index([budgetId])
+  @@index([groupId])
+  @@map("categories")
+}
+
+// The envelope: how much was assigned to a category in a month.
+// Only `assigned` is stored; activity and available are computed.
+model CategoryMonth {
+  categoryId String   @map("category_id") @db.Uuid
+  month      DateTime @db.Date
+  assigned   Int      @default(0)
+  note       String?
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([categoryId, month])
+  @@index([month])
+  @@map("category_months")
+}
+
+model Target {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  categoryId String         @unique @map("category_id") @db.Uuid
+  cadence    TargetCadence
+  behavior   TargetBehavior @default(SET_ASIDE)
+  amount     Int
+  dayOfWeek  Int?           @map("day_of_week") // 0 = Sunday
+  dayOfMonth Int?           @map("day_of_month") // 1-31; null = last day of month
+  dueDate    DateTime?      @map("due_date") @db.Date
+  every      Int?
+  unit       TargetUnit?
+  repeats    Boolean        @default(true)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@map("targets")
+}
+
+model Payee {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetId          String            @map("budget_id") @db.Uuid
+  name              String            @db.VarChar(255)
+  // Every account has a "Transfer : <account>" payee.
+  transferAccountId String?           @unique @map("transfer_account_id") @db.Uuid
+  defaultCategoryId String?           @map("default_category_id") @db.Uuid
+  // How new transactions for this payee get a category: learned from history (default), always
+  // `defaultCategoryId`, or never automatically.
+  categoryMode      PayeeCategoryMode @default(HISTORY) @map("category_mode")
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?         @map("deleted_at") @db.Timestamptz(6)
+
+  budget          Budget                 @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  transferAccount BudgetAccount?         @relation("PayeeTransferAccount", fields: [transferAccountId], references: [id], onDelete: Cascade)
+  defaultCategory Category?              @relation("PayeeDefaultCategory", fields: [defaultCategoryId], references: [id], onDelete: SetNull)
+  transactions    Transaction[]
+  subtransactions Subtransaction[]
+  scheduled       ScheduledTransaction[]
+  aliases         PayeeAlias[]
+  renameRules     PayeeRenameRule[]
+
+  @@index([budgetId, name])
+  @@map("payees")
+}
+
+model Transaction {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetId   String        @map("budget_id") @db.Uuid
+  accountId  String        @map("account_id") @db.Uuid
+  date       DateTime      @db.Date
+  amount     Int
+  payeeId    String?       @map("payee_id") @db.Uuid
+  // Null when split (see subtransactions) or for on-budget <-> on-budget transfers.
+  categoryId String?       @map("category_id") @db.Uuid
+  memo       String?
+  cleared    ClearedStatus @default(UNCLEARED)
+  // Manually entered transactions are approved; imported ones start unapproved.
+  approved   Boolean       @default(true)
+  flagColor  FlagColor?    @map("flag_color")
+
+  // Transfers: both sides are rows; each points at the other.
+  transferAccountId     String? @map("transfer_account_id") @db.Uuid
+  transferTransactionId String? @unique @map("transfer_transaction_id") @db.Uuid
+
+  scheduledTransactionId String? @map("scheduled_transaction_id") @db.Uuid
+  createdById            String? @map("created_by_id")
+
+  // Imported data (file import now, bank sync later). `importId` identifies the source row so
+  // overlapping imports never duplicate it; it stays on soft-deleted rows so a deleted import is
+  // not re-created. `importedPayee` is the raw bank description (the matcher learns from it).
+  importId         String? @map("import_id") @db.VarChar(255)
+  importedPayee    String? @map("imported_payee") @db.VarChar(500)
+  // The source's own category label (e.g. Apple Card's "Restaurants"); a matching hint only.
+  importedCategory String? @map("imported_category") @db.VarChar(255)
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  budget              Budget                @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  account             BudgetAccount         @relation("TransactionAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  payee               Payee?                @relation(fields: [payeeId], references: [id], onDelete: SetNull)
+  category            Category?             @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  transferTransaction Transaction?          @relation("TransferPair", fields: [transferTransactionId], references: [id], onDelete: SetNull)
+  transferredFrom     Transaction?          @relation("TransferPair")
+  scheduled           ScheduledTransaction? @relation(fields: [scheduledTransactionId], references: [id], onDelete: SetNull)
+  createdBy           User?                 @relation("TransactionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  subtransactions     Subtransaction[]
+
+  @@unique([accountId, importId])
+  @@index([accountId, date])
+  @@index([categoryId, date])
+  @@index([budgetId, date])
+  @@index([payeeId])
+  @@map("transactions")
+}
+
+// Learned payee renaming: a normalized bank description (see normalizeDescription in
+// @pine/budget matching.ts) maps to the payee the user chose for it. Written when imported
+// transactions are approved or their payee is edited; read by every intake source.
+model PayeeAlias {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetId  String   @map("budget_id") @db.Uuid
+  pattern   String   @db.VarChar(255)
+  payeeId   String   @map("payee_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  payee  Payee  @relation(fields: [payeeId], references: [id], onDelete: Cascade)
+
+  @@unique([budgetId, pattern])
+  @@map("payee_aliases")
+}
+
+// Bank sync (SimpleFIN today). One connection per pasted setup token; the access URL (it carries
+// credentials) is stored encrypted. Each bank account the provider reports becomes a
+// BankAccountLink, optionally pointed at a Pine account. Sync feeds linked accounts through the
+// normal intake path (packages/budget-server/src/intake.ts) with source "simplefin".
+model BankConnection {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetId      String    @map("budget_id") @db.Uuid
+  provider      String    @default("simplefin") @db.VarChar(20)
+  secretCt      Bytes     @map("secret_ct")
+  secretNonce   Bytes     @map("secret_nonce")
+  lastSyncedAt  DateTime? @map("last_synced_at") @db.Timestamptz(6)
+  lastAttemptAt DateTime? @map("last_attempt_at") @db.Timestamptz(6)
+  // Messages from the provider on the last attempt (bank needs re-login, etc.).
+  lastErrors    Json?     @map("last_errors") @db.JsonB
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  budget   Budget            @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  accounts BankAccountLink[]
+
+  @@index([budgetId])
+  @@map("bank_connections")
+}
+
+model BankAccountLink {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  connectionId String    @map("connection_id") @db.Uuid
+  externalId   String    @map("external_id") @db.VarChar(255)
+  institution  String?   @db.VarChar(255)
+  name         String    @db.VarChar(255)
+  currency     String    @default("USD") @db.VarChar(255)
+  // Latest balance the bank reported, in cents, as the bank reports it.
+  balance      Int?
+  balanceDate  DateTime? @map("balance_date") @db.Timestamptz(6)
+  // Pine account this feeds; null = not synced.
+  accountId    String?   @unique @map("account_id") @db.Uuid
+  // "transactions": import each transaction. "balance": only keep the balance in step with
+  // the bank via adjustment rows (tracking accounts such as investments).
+  mode         String    @default("transactions") @db.VarChar(12)
+  // Some banks report card purchases as positive; flip them.
+  flipAmounts  Boolean   @default(false) @map("flip_amounts")
+  // Never import transactions dated before this (history already in Pine).
+  syncFrom     DateTime  @map("sync_from") @db.Date
+  lastSyncedAt DateTime? @map("last_synced_at") @db.Timestamptz(6)
+  // A few recent transactions from the last fetch, so the setup screen can show their sign.
+  recent       Json?     @db.JsonB
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  connection BankConnection    @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  snapshots  HoldingSnapshot[]
+  account    BudgetAccount?    @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@unique([connectionId, externalId])
+  @@map("bank_account_links")
+}
+
+// Payee renaming set by the user on the Payees page: an imported row whose bank description
+// matches (contains / starts with / ends with / is, case-insensitive) becomes this payee.
+// Checked before learned aliases and before Rules.
+model PayeeRenameRule {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetId  String   @map("budget_id") @db.Uuid
+  payeeId   String   @map("payee_id") @db.Uuid
+  op        String   @default("contains") @db.VarChar(12)
+  value     String   @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  payee  Payee  @relation(fields: [payeeId], references: [id], onDelete: Cascade)
+
+  @@index([budgetId])
+  @@index([payeeId])
+  @@map("payee_rename_rules")
+}
+
+// User-defined rules (see @pine/budget rules.ts). Checked in sort_order on every intake row and on
+// manual entry, before learned matching. Conditions/actions are JSON (RuleCondition[] / RuleActions);
+// ids inside them (payee, account, category) are not foreign keys, so a rule pointing at a deleted
+// category simply stops setting it.
+model Rule {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetId   String   @map("budget_id") @db.Uuid
+  sortOrder  Int      @default(0) @map("sort_order")
+  enabled    Boolean  @default(true)
+  match      String   @default("all") @db.VarChar(3)
+  conditions Json     @db.JsonB
+  actions    Json     @db.JsonB
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@index([budgetId, sortOrder])
+  @@map("rules")
+}
+
+// Split lines. Amounts must sum to the parent transaction amount.
+model Subtransaction {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  transactionId         String    @map("transaction_id") @db.Uuid
+  amount                Int
+  categoryId            String?   @map("category_id") @db.Uuid
+  payeeId               String?   @map("payee_id") @db.Uuid
+  memo                  String?
+  // A split line can itself be a transfer; the other side is a normal Transaction.
+  transferAccountId     String?   @map("transfer_account_id") @db.Uuid
+  transferTransactionId String?   @unique @map("transfer_transaction_id") @db.Uuid
+  sortOrder             Int       @default(0) @map("sort_order")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  category    Category?   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  payee       Payee?      @relation(fields: [payeeId], references: [id], onDelete: SetNull)
+
+  @@index([transactionId])
+  @@index([categoryId])
+  @@map("subtransactions")
+}
+
+model ScheduledTransaction {
+  id                String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetId          String     @map("budget_id") @db.Uuid
+  accountId         String     @map("account_id") @db.Uuid
+  firstDate         DateTime   @map("first_date") @db.Date
+  nextDate          DateTime   @map("next_date") @db.Date
+  frequency         Frequency
+  amount            Int
+  payeeId           String?    @map("payee_id") @db.Uuid
+  categoryId        String?    @map("category_id") @db.Uuid
+  memo              String?
+  flagColor         FlagColor? @map("flag_color")
+  transferAccountId String?    @map("transfer_account_id") @db.Uuid
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?  @map("deleted_at") @db.Timestamptz(6)
+
+  budget       Budget        @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  account      BudgetAccount @relation("ScheduledAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  payee        Payee?        @relation(fields: [payeeId], references: [id], onDelete: SetNull)
+  category     Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  transactions Transaction[]
+
+  @@index([budgetId, nextDate])
+  @@map("scheduled_transactions")
+}
+
+// Undo/redo history. Each user action stores before/after snapshots of every row it touched.
+// Undo restores `before`, redo restores `after`. Undone sets form the redo stack and are
+// discarded when a new change is recorded.
+model ChangeSet {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  seq       Int      @default(autoincrement())
+  budgetId  String   @map("budget_id") @db.Uuid
+  userId    String   @map("user_id")
+  label     String   @db.VarChar(255)
+  entries   Json     @db.JsonB
+  undone    Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@index([budgetId, undone, seq])
+  @@map("change_sets")
+}
+
+// Loan terms in effect from `effectiveMonth` until the next row. Interest and escrow are computed
+// on read (packages/budget/src/loans.ts), never stored as transactions.
+model LoanTerms {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId      String   @map("account_id") @db.Uuid
+  effectiveMonth DateTime @map("effective_month") @db.Date
+  // Percent × 1000: 2.875% = 2875.
+  interestRate   Int      @map("interest_rate")
+  escrow         Int      @default(0)
+  minimumPayment Int      @default(0) @map("minimum_payment")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  account BudgetAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, effectiveMonth])
+  @@map("loan_terms")
+}
+
+// Investment positions reported by bank sync, saved on every sync (see @pine/budget holdings.ts).
+// `holdings` is Holding[] (symbol, name, shares, value and cost in cents, cash flag). Kept per
+// Pine account so history survives relinking; `linkId` notes the source.
+model HoldingSnapshot {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetId  String   @map("budget_id") @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  linkId    String?  @map("link_id") @db.Uuid
+  // When the bank says the numbers are from, and the local day of that.
+  takenAt   DateTime @map("taken_at") @db.Timestamptz(6)
+  date      DateTime @db.Date
+  // Market value of all positions, cents (the bank's account balance may include pending cash).
+  value     Int
+  holdings  Json     @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  account BudgetAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  link    BankAccountLink? @relation(fields: [linkId], references: [id], onDelete: SetNull)
+
+  @@index([budgetId, date])
+  @@index([accountId, takenAt])
+  @@map("holding_snapshots")
+}

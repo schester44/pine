@@ -1,0 +1,62 @@
+# Pine with Docker Compose: Postgres, the web app and the background worker.
+#
+#   cp .env.docker.example .env      # then fill in the secrets (see README "Run with Docker")
+#   docker compose up -d --build
+#
+# Compose reads .env in this directory for the ${...} values below.
+
+x-pine-env: &pine-env
+  DATABASE_URL: postgresql://pine:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/pine?sslmode=disable
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+  BETTER_AUTH_URL: ${PINE_URL:-http://localhost:3000}
+  WEBHOOK_SECRET_ENC_KEY: ${WEBHOOK_SECRET_ENC_KEY:?set WEBHOOK_SECRET_ENC_KEY in .env}
+  PINE_TIME_ZONE: ${PINE_TIME_ZONE:-America/New_York}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  SEMANTIC_ENV: production
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: pine
+    volumes:
+      - pine-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pine -d pine"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build: .
+    image: pine:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *pine-env
+      SERVICE_ROLE: web
+      PINE_SEED_DEMO: ${PINE_SEED_DEMO:-false}
+    ports:
+      - "${PINE_PORT:-3000}:3000"
+
+  worker:
+    image: pine:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_started
+    environment:
+      <<: *pine-env
+      SERVICE_ROLE: worker
+      PINE_BANK_SYNC: ${PINE_BANK_SYNC:-on}
+
+volumes:
+  pine-db:

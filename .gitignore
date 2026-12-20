@@ -1,0 +1,47 @@
+# dependencies
+node_modules
+**/node_modules
+
+
+# build output
+**/dist/
+**/build/
+**/.output/
+**/.nitro/
+
+# turbo
+.turbo
+
+# env
+.env*
+!.env-example
+!.env.docker.example
+
+# misc
+.DS_Store
+*.pem
+
+# logs
+/logs
+*.log
+
+# debug
+npm-debug.log*
+pnpm-debug.log*
+
+# typescript
+*.tsbuildinfo
+
+# testing
+coverage
+
+# generated prisma client
+**/generated/prisma/
+
+# generated dbml
+**/prisma/dbml/
+logs/
+
+# Personal financial data used by the seed (never commit)
+packages/db/seed-data/
+apps/web/.tanstack/

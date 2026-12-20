@@ -1,0 +1,230 @@
+@import "@fontsource-variable/figtree";
+@import "tailwindcss" source(".");
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Pine theme. Green + black. Light and dark; the rail follows the theme.
+ * Components use the semantic names (bg-page, bg-surface, text-ink, bg-brand, ...),
+ * never raw neutrals, so both themes stay consistent.
+ *
+ * Layout: soft gray canvas, shadowed `card` or bordered `data-panel` surfaces.
+ * Both share the panel radius. Pill controls and floating overlays have their own shape.
+ */
+:root {
+  /* Soft gray page, white cards on top. */
+  --page: #f1f2f4;
+  --surface: #ffffff; /* cards, inputs, menus */
+  --surface-2: #f4f5f7; /* bands inside cards (group rows, table headers) */
+  --surface-3: #eceef1; /* hover, zero pills */
+  --line: #e8eaed;
+  --ink: #0d1411;
+  --ink-2: #3c4641;
+  --ink-3: #6b746f;
+
+  --accent: #16a35f; /* primary actions, focus, links */
+  --accent-strong: #0f7d48;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2f6ea; /* selected rows, active filter */
+  --accent-soft-ink: #0b5a33;
+
+  --rta: #16a35f;
+  --rta-ink: #ffffff;
+
+  --pos: #bdf3cf; /* available > 0 */
+  --pos-ink: #0a4a26;
+  --neg: #ef4444; /* cash overspent */
+  --neg-ink: #ffffff;
+  --neg-soft: #fdecec;
+  --neg-soft-ink: #9b1c1c;
+  --warn: #fbbf24; /* credit overspent */
+  --warn-ink: #3b2600;
+
+  --rail: #f1f2f4; /* same as the page: the rail sits on the gray */
+  --rail-2: #e5e7ea;
+  --rail-line: #e3e5e9;
+  --rail-ink: #0d1411;
+  --rail-ink-2: #646d68;
+  --rail-neg: #fbd3d3; /* negative balance chip on the gray rail */
+  --rail-neg-ink: #9f1717;
+
+  --elev-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 2px 8px -2px rgba(16, 24, 40, 0.04);
+  --elev-pop: 0 12px 32px -8px rgba(16, 24, 40, 0.18), 0 2px 6px rgba(16, 24, 40, 0.06);
+}
+
+.dark {
+  /* Jet black. Elevation = slightly lighter black, plus 1px lines. */
+  --page: #0a0a0a;
+  --surface: #151515; /* cards, inputs, menus */
+  --surface-2: #1c1c1c; /* bands inside cards */
+  --surface-3: #242424; /* hover, zero pills */
+  --line: #232323;
+  --ink: #f4f4f4;
+  --ink-2: #c8c8c8;
+  --ink-3: #8a8a8a;
+
+  --accent: #2ee88a;
+  --accent-strong: #6bf0ab;
+  --accent-ink: #00140a;
+  --accent-soft: #0c2117;
+  --accent-soft-ink: #7ff0b2;
+
+  --rta: #2ee88a;
+  --rta-ink: #00140a;
+
+  --pos: #12391f;
+  --pos-ink: #8ff2b9;
+  --neg: #e5484d;
+  --neg-ink: #ffffff;
+  --neg-soft: #2a1213;
+  --neg-soft-ink: #ffb4b4;
+  --warn: #f5b40a;
+  --warn-ink: #241800;
+
+  --rail: #0a0a0a;
+  --rail-2: #1a1a1a;
+  --rail-line: #1f1f1f;
+  --rail-ink: #f4f4f4;
+  --rail-ink-2: #8f8f8f;
+  --rail-neg: #3a1416;
+  --rail-neg-ink: #ffb4b4;
+
+  --elev-card: 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --elev-pop: 0 12px 32px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+@theme inline {
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-brand: var(--accent);
+  --color-brand-strong: var(--accent-strong);
+  --color-brand-ink: var(--accent-ink);
+  --color-brand-soft: var(--accent-soft);
+  --color-brand-soft-ink: var(--accent-soft-ink);
+  --color-rta: var(--rta);
+  --color-rta-ink: var(--rta-ink);
+  --color-pos: var(--pos);
+  --color-pos-ink: var(--pos-ink);
+  --color-neg: var(--neg);
+  --color-neg-ink: var(--neg-ink);
+  --color-neg-soft: var(--neg-soft);
+  --color-neg-soft-ink: var(--neg-soft-ink);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-rail: var(--rail);
+  --color-rail-2: var(--rail-2);
+  --color-rail-line: var(--rail-line);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-ink-2: var(--rail-ink-2);
+  --color-rail-neg: var(--rail-neg);
+  --color-rail-neg-ink: var(--rail-neg-ink);
+
+  /* shadcn tokens mapped onto the Pine palette (settings pages, dialogs, menus) */
+  --color-background: var(--page);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-ink);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--ink-3);
+  --color-accent: var(--surface-3);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--neg);
+  --color-destructive-foreground: var(--neg-ink);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--accent);
+  --radius: 0.875rem;
+  --radius-panel: 0.75rem;
+  --shadow-card: var(--elev-card);
+  --shadow-pop: var(--elev-pop);
+}
+
+/* Shadowed surface for existing cards. */
+@utility card {
+  background-color: var(--surface);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--elev-card);
+}
+
+/* Bordered panels for data-heavy screens; keep existing cards elsewhere. */
+@utility data-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
+/*
+ * Headings and hero numbers. Titles are large but medium weight with tight tracking; a muted
+ * subtitle sits under them. Hero amounts use <Amount> with a figure-* size.
+ */
+@utility page-title {
+  font-size: 1.875rem;
+  line-height: 1.15;
+  font-weight: 550;
+  letter-spacing: -0.025em;
+}
+@utility section-title {
+  font-size: 1.375rem;
+  line-height: 1.2;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+}
+@utility page-subtitle {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+@utility figure-xl {
+  font-size: 2.625rem;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+@utility figure-lg {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+@utility figure-md {
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-page text-ink antialiased;
+    font-feature-settings: "tnum" 0;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
