@@ -33,6 +33,7 @@ export function AccountHeader({
   meta?: Array<{ icon?: React.ReactNode; label: React.ReactNode; title?: string }>;
   stats: Array<{ label: string; value: number; icon?: React.ReactNode }>;
   pills?: HeaderPill[];
+  /** Text action grouped with the edit menu (e.g. Reconcile). */
   primary?: { label: string; onClick: () => void };
   actions?: Array<{ label: string; onSelect: () => void; destructive?: boolean }>;
 }) {
@@ -53,30 +54,35 @@ export function AccountHeader({
             </div>
           )}
         </div>
-        {actions && actions.length > 0 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              className="flex size-10 items-center justify-center rounded-full bg-surface text-ink-2 shadow-card transition-colors hover:text-ink"
-              aria-label="Edit account"
-            >
-              <Pencil className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-44 rounded-xl p-1">
-              {actions.map((a) => (
-                <DropdownMenuItem key={a.label} onClick={a.onSelect} className={cn("rounded-lg text-[13px]", a.destructive && "text-neg")}>
-                  {a.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {primary && (
-          <button
-            onClick={primary.onClick}
-            className="flex h-10 items-center rounded-full bg-brand px-5 text-[14px] font-semibold text-brand-ink transition-[filter] hover:brightness-110"
-          >
-            {primary.label}
-          </button>
+        {((actions && actions.length > 0) || primary) && (
+          <div className="flex h-10 shrink-0 items-center rounded-full bg-surface p-1 shadow-card">
+            {actions && actions.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className="flex size-8 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+                  aria-label="Edit account"
+                >
+                  <Pencil className="size-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-44 rounded-xl p-1">
+                  {actions.map((a) => (
+                    <DropdownMenuItem key={a.label} onClick={a.onSelect} className={cn("rounded-lg text-[13px]", a.destructive && "text-neg")}>
+                      {a.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {actions && actions.length > 0 && primary && <span className="mx-1 h-5 w-px bg-line" aria-hidden />}
+            {primary && (
+              <button
+                onClick={primary.onClick}
+                className="flex h-8 items-center rounded-full px-3.5 text-[14px] font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+              >
+                {primary.label}
+              </button>
+            )}
+          </div>
         )}
       </div>
 
