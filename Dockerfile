@@ -1,24 +1,15 @@
 # Pine: one image for both services. SERVICE_ROLE=web (default) or SERVICE_ROLE=worker.
 # See docker-compose.yml and the Docker section of README.md.
-FROM node:22-slim
+#
+# Two stages: `build` installs everything and builds; the runtime stage keeps only the web server
+# bundle (.output), the bundled worker, and @pine/db (Prisma CLI + migrations + scripts).
 
-# Install system dependencies
-RUN apt-get update && \
-    apt-get install -y \
-      ca-certificates \
-      openssl \
-      curl \
-    && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /app
-
-# Enable corepack for pnpm
+FROM node:22-slim AS build
+WORKDIR /src
 RUN corepack enable
 
-# Copy package files first (for better layer caching)
+# Workspace manifests first, so dependency installs are cached until a package.json changes.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-
-# Copy workspace package.json files
 COPY apps/web/package.json apps/web/
 COPY apps/worker/package.json apps/worker/
 COPY packages/budget/package.json packages/budget/
@@ -29,37 +20,47 @@ COPY packages/queues/package.json packages/queues/
 COPY packages/storage/package.json packages/storage/
 COPY packages/testing/package.json packages/testing/
 COPY packages/prisma-dbml-generator/package.json packages/prisma-dbml-generator/
-
-# Install dependencies
 RUN pnpm install --frozen-lockfile
 
-# Copy source code
 COPY . .
 
-# Build the custom prisma-dbml-generator first (needed by prisma generate)
+# The custom dbml generator must exist before `prisma generate`.
 RUN pnpm --filter @pine/prisma-dbml-generator build
-
-# Generate Prisma client (dummy URL — generate only needs the schema, not a real connection)
+# generate only reads the schema; the URL is never used.
 RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" pnpm --filter @pine/db generate
-
-# Build all packages (no turbo cache to ensure consistent asset hashes)
 RUN TURBO_FORCE=true pnpm build
 
-# Copy scripts and make executable
-RUN chmod +x /app/deploy/release.sh
+# @pine/db with its own node_modules (prisma CLI, tsx) for migrations, seed and create-user.
+RUN pnpm --filter @pine/db deploy /out/db
+# The web bundle leaves @opentelemetry/api external (see apps/web/vite.config.ts).
+RUN mkdir -p /out/node_modules/@opentelemetry \
+ && cp -rL apps/web/node_modules/@opentelemetry/api /out/node_modules/@opentelemetry/api
 
-ENV NODE_ENV=production
-ENV PORT=3000
+
+FROM node:22-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates openssl \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY --from=build --chown=node:node /out/node_modules ./node_modules
+COPY --from=build --chown=node:node /out/db ./db
+COPY --from=build --chown=node:node /src/apps/web/.output ./web
+COPY --from=build --chown=node:node /src/apps/worker/dist/index.js ./worker/index.js
+COPY --chown=node:node deploy/release.sh deploy/entrypoint.sh deploy/create-user ./bin/
+RUN echo '{"type":"module"}' > worker/package.json \
+ && chmod +x bin/* \
+ && ln -s /app/bin/create-user /usr/local/bin/create-user
+
+ARG PINE_VERSION=dev
+ENV NODE_ENV=production \
+    PORT=3000 \
+    SERVICE_ROLE=web \
+    PINE_VERSION=${PINE_VERSION}
+
+USER node
 EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD test "$SERVICE_ROLE" != web || node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 
-# SERVICE_ROLE is set per service: "web" or "worker"
-ENV SERVICE_ROLE=web
-
-CMD ["/bin/bash", "-c", "\
-  if [ \"$SERVICE_ROLE\" = \"web\" ]; then \
-    /app/deploy/release.sh && exec node apps/web/.output/server/index.mjs; \
-  elif [ \"$SERVICE_ROLE\" = \"worker\" ]; then \
-    exec node apps/worker/dist/index.js; \
-  else \
-    echo \"Unknown SERVICE_ROLE: $SERVICE_ROLE\" && exit 1; \
-  fi"]
+CMD ["/app/bin/entrypoint.sh"]

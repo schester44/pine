@@ -56,7 +56,7 @@ if [[ ! "$create" =~ ^[Nn] ]]; then
   read -r -p "Household name [Household]: " household
   read -r -s -p "Password (min 8 characters): " password; echo
   docker compose exec -T -e PINE_PASSWORD="$password" web \
-    pnpm --silent --filter @pine/db create-user --email "$email" --name "$name" --household "${household:-Household}"
+    create-user --email "$email" --name "$name" --household "${household:-Household}"
 fi
 
 port=$(grep -E '^PINE_PORT=' .env | cut -d= -f2); port=${port:-3000}
@@ -64,4 +64,4 @@ url=$(grep -E '^PINE_URL=' .env | cut -d= -f2-)
 echo
 echo "Pine is running at ${url:-http://localhost:${port}} (container port published on ${port})."
 echo "Add another login later with:"
-echo "  docker compose exec web pnpm --filter @pine/db create-user --email someone@example.com --name \"Name\""
+echo "  docker compose exec web create-user --email someone@example.com --name \"Name\""

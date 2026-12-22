@@ -17,6 +17,7 @@ import { Route as AuthedDashboardRouteImport } from './routes/_authed/dashboard'
 import { Route as AuthedDevelopersRouteImport } from './routes/_authed/developers'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as AcceptInvitationIdRouteImport } from './routes/accept-invitation.$id'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as AuthedBBudgetIdRouteImport } from './routes/_authed/b/$budgetId'
@@ -81,6 +82,11 @@ const AuthedSettingsRoute = AuthedSettingsRouteImport.update({
 const AcceptInvitationIdRoute = AcceptInvitationIdRouteImport.update({
   id: '/accept-invitation/$id',
   path: '/accept-invitation/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMcpRoute = ApiMcpRouteImport.update({
@@ -233,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/developers': typeof AuthedDevelopersRouteWithChildren
   '/settings': typeof AuthedSettingsRouteWithChildren
   '/accept-invitation/$id': typeof AcceptInvitationIdRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/b/$budgetId': typeof AuthedBBudgetIdRouteWithChildren
@@ -266,6 +273,7 @@ export interface FileRoutesByTo {
   '/no-org': typeof NoOrgRoute
   '/dashboard': typeof AuthedDashboardRoute
   '/accept-invitation/$id': typeof AcceptInvitationIdRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/developers/jobs': typeof AuthedDevelopersJobsRoute
@@ -301,6 +309,7 @@ export interface FileRoutesById {
   '/_authed/developers': typeof AuthedDevelopersRouteWithChildren
   '/_authed/settings': typeof AuthedSettingsRouteWithChildren
   '/accept-invitation/$id': typeof AcceptInvitationIdRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/_authed/b/$budgetId': typeof AuthedBBudgetIdRouteWithChildren
@@ -338,6 +347,7 @@ export interface FileRouteTypes {
     | '/developers'
     | '/settings'
     | '/accept-invitation/$id'
+    | '/api/health'
     | '/api/mcp'
     | '/oauth/consent'
     | '/b/$budgetId'
@@ -371,6 +381,7 @@ export interface FileRouteTypes {
     | '/no-org'
     | '/dashboard'
     | '/accept-invitation/$id'
+    | '/api/health'
     | '/api/mcp'
     | '/oauth/consent'
     | '/developers/jobs'
@@ -405,6 +416,7 @@ export interface FileRouteTypes {
     | '/_authed/developers'
     | '/_authed/settings'
     | '/accept-invitation/$id'
+    | '/api/health'
     | '/api/mcp'
     | '/oauth/consent'
     | '/_authed/b/$budgetId'
@@ -439,6 +451,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   NoOrgRoute: typeof NoOrgRoute
   AcceptInvitationIdRoute: typeof AcceptInvitationIdRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   ApiMcpRoute: typeof ApiMcpRoute
   OauthConsentRoute: typeof OauthConsentRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -500,6 +513,13 @@ declare module '@tanstack/react-router' {
       path: '/accept-invitation/$id'
       fullPath: '/accept-invitation/$id'
       preLoaderRoute: typeof AcceptInvitationIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mcp': {
@@ -801,6 +821,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   NoOrgRoute: NoOrgRoute,
   AcceptInvitationIdRoute: AcceptInvitationIdRoute,
+  ApiHealthRoute: ApiHealthRoute,
   ApiMcpRoute: ApiMcpRoute,
   OauthConsentRoute: OauthConsentRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

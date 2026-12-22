@@ -4,6 +4,8 @@
 #   docker compose up -d --build
 #
 # Compose reads .env in this directory for the ${...} values below.
+# PINE_IMAGE / PINE_VERSION pick the image tag; deploy/ship.sh sets both to the git SHA so a
+# rollback is `PINE_IMAGE=pine:<old-sha> docker compose up -d`.
 
 x-pine-env: &pine-env
   DATABASE_URL: postgresql://pine:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/pine?sslmode=disable
@@ -14,17 +16,26 @@ x-pine-env: &pine-env
   GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
   GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
   SEMANTIC_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+x-logging: &logging
+  driver: local
+  options:
+    max-size: 10m
+    max-file: "3"
 
 services:
   db:
     image: postgres:17
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: pine
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: pine
     volumes:
       - pine-db:/var/lib/postgresql/data
+    # No published port: only web and worker reach the database.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pine -d pine"]
       interval: 5s
@@ -32,9 +43,13 @@ services:
       retries: 20
 
   web:
-    build: .
-    image: pine:latest
+    build:
+      context: .
+      args:
+        PINE_VERSION: ${PINE_VERSION:-dev}
+    image: ${PINE_IMAGE:-pine:latest}
     restart: unless-stopped
+    logging: *logging
     depends_on:
       db:
         condition: service_healthy
@@ -46,13 +61,14 @@ services:
       - "${PINE_PORT:-3000}:3000"
 
   worker:
-    image: pine:latest
+    image: ${PINE_IMAGE:-pine:latest}
     restart: unless-stopped
+    logging: *logging
     depends_on:
       db:
         condition: service_healthy
       web:
-        condition: service_started
+        condition: service_healthy
     environment:
       <<: *pine-env
       SERVICE_ROLE: worker

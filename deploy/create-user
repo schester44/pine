@@ -1,0 +1,3 @@
+#!/bin/sh
+# Create a login inside the container: docker compose exec web create-user --email ... --name ...
+cd /app/db && exec node_modules/.bin/tsx src/scripts/create-user.ts "$@"

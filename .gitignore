@@ -45,3 +45,6 @@ logs/
 # Personal financial data used by the seed (never commit)
 packages/db/seed-data/
 apps/web/.tanstack/
+
+# deploy target for deploy/ship.sh (host names stay out of git)
+deploy/ship.env

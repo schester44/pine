@@ -63,6 +63,7 @@ Set these in `.env` (generate each with `openssl rand -base64 32`; letters and d
 | `PINE_PORT`              | no       | Host port (default `3000`)                                        |
 | `PINE_TIME_ZONE`         | no       | Default `America/New_York`                                        |
 | `PINE_BANK_SYNC`         | no       | `off` disables the automatic sync every 6 hours                   |
+| `LOG_LEVEL`              | no       | Default `info`                                                    |
 | `PINE_SEED_DEMO`         | no       | `true` seeds a demo budget (login demo@demo.com / password123)    |
 
 ### 2. Start
@@ -72,6 +73,8 @@ docker compose up -d --build
 ```
 
 This starts Postgres, the web app and the bank sync worker. Migrations run on every start.
+`GET /api/health` returns `{"status":"ok","version":"<git sha>"}` once the app can reach the
+database; Docker's healthcheck uses it. Postgres is not published on a host port.
 
 Or run `./deploy/docker-setup.sh`, which writes `.env` with random secrets, starts the stack and
 creates your login (steps 1 to 3 in one).
@@ -79,13 +82,29 @@ creates your login (steps 1 to 3 in one).
 ### 3. Create a user
 
 ```bash
-docker compose exec web pnpm --filter @pine/db create-user \
+docker compose exec web create-user \
   --email you@example.com --name "Your Name" --household "Smith Household"
 ```
 
 It prompts for the password. The first user creates the household; later users join it. Log in
 and Pine offers to create your budget. For a demo budget instead, set `PINE_SEED_DEMO=true` and
 run `docker compose up -d`.
+
+### Deploying updates
+
+`./deploy/ship.sh` deploys the current commit to a Docker host over SSH: it runs the typecheck and
+budget tests, builds the image on the host as `pine:<git sha>`, runs `docker compose up -d`, and
+waits until `/api/health` reports the new version. Copy `deploy/ship.env.example` to
+`deploy/ship.env` (gitignored) and set the host, directory and health URL. The host directory
+needs the `.env` from step 1. Roll back on the host with
+`PINE_IMAGE=pine:<old sha> PINE_VERSION=<old sha> docker compose up -d`.
+
+### Backups
+
+Back up the database with `docker compose exec -T db pg_dump -U pine -Fc pine > pine.pgdump`
+(for example nightly from cron), and keep a copy of `.env`: without `WEBHOOK_SECRET_ENC_KEY`,
+bank connections have to be re-added. Restore into an empty database with
+`docker compose exec -T db pg_restore -U pine -d pine --clean --if-exists < pine.pgdump`.
 
 ## Development
 
@@ -115,7 +134,7 @@ apps/worker              pg-boss worker (scheduled bank sync)
 packages/budget          Pure budget math: engine, targets, matching, reports
 packages/budget-server   Server operations shared by web and worker
 packages/db              Prisma schema, migrations, seed, create-user script
-deploy/                  Docker setup script and container start script (migrations)
+deploy/                  Docker setup, container start scripts (migrations), ship.sh deploys
 ```
 
 ### Useful commands
