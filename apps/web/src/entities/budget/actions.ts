@@ -43,7 +43,15 @@ export const listBudgetsAction = createServerFn({ method: "GET" })
       name: b.name,
       owner: b.owner,
       isMine: b.ownerId === ctx.userId,
+      createdAt: b.createdAt,
     }));
+  });
+
+export const deleteBudgetAction = createServerFn({ method: "POST" })
+  .middleware([...mw])
+  .validator(z.object({ budgetId: uuid }))
+  .handler(async ({ data, context }) => {
+    await svc.deleteBudget(ctxOf(context), data.budgetId);
   });
 
 export const createBudgetAction = createServerFn({ method: "POST" })

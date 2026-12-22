@@ -42,6 +42,15 @@ export async function listBudgets(ctx: Ctx) {
   });
 }
 
+/**
+ * Soft-delete a budget (owner only). Every budget query filters `deletedAt: null`, so it disappears
+ * everywhere and scheduled bank sync skips it. Not in undo history; restore by clearing deleted_at.
+ */
+export async function deleteBudget(ctx: Ctx, budgetId: string) {
+  await getWritableBudget(ctx, budgetId);
+  await db.budget.update({ where: { id: budgetId }, data: { deletedAt: new Date() } });
+}
+
 // ─── Undo / redo ────────────────────────────────────────────────────────────
 
 export async function undoLast(ctx: Ctx, budgetId: string) {

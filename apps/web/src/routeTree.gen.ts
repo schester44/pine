@@ -25,6 +25,8 @@ import { Route as AuthedDevelopersIndexRouteImport } from './routes/_authed/deve
 import { Route as AuthedDevelopersJobsRouteImport } from './routes/_authed/developers/jobs'
 import { Route as AuthedDevelopersMcpRouteImport } from './routes/_authed/developers/mcp'
 import { Route as AuthedSettingsIndexRouteImport } from './routes/_authed/settings/index'
+import { Route as AuthedSettingsAccountRouteImport } from './routes/_authed/settings/account'
+import { Route as AuthedSettingsBudgetsRouteImport } from './routes/_authed/settings/budgets'
 import { Route as AuthedSettingsTeamRouteImport } from './routes/_authed/settings/team'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AuthedBBudgetIdIndexRouteImport } from './routes/_authed/b/$budgetId/index'
@@ -122,6 +124,16 @@ const AuthedDevelopersMcpRoute = AuthedDevelopersMcpRouteImport.update({
 const AuthedSettingsIndexRoute = AuthedSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedSettingsRoute,
+} as any)
+const AuthedSettingsAccountRoute = AuthedSettingsAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AuthedSettingsRoute,
+} as any)
+const AuthedSettingsBudgetsRoute = AuthedSettingsBudgetsRouteImport.update({
+  id: '/budgets',
+  path: '/budgets',
   getParentRoute: () => AuthedSettingsRoute,
 } as any)
 const AuthedSettingsTeamRoute = AuthedSettingsTeamRouteImport.update({
@@ -245,6 +257,8 @@ export interface FileRoutesByFullPath {
   '/b/$budgetId': typeof AuthedBBudgetIdRouteWithChildren
   '/developers/jobs': typeof AuthedDevelopersJobsRoute
   '/developers/mcp': typeof AuthedDevelopersMcpRoute
+  '/settings/account': typeof AuthedSettingsAccountRoute
+  '/settings/budgets': typeof AuthedSettingsBudgetsRoute
   '/settings/team': typeof AuthedSettingsTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/developers/': typeof AuthedDevelopersIndexRoute
@@ -278,6 +292,8 @@ export interface FileRoutesByTo {
   '/oauth/consent': typeof OauthConsentRoute
   '/developers/jobs': typeof AuthedDevelopersJobsRoute
   '/developers/mcp': typeof AuthedDevelopersMcpRoute
+  '/settings/account': typeof AuthedSettingsAccountRoute
+  '/settings/budgets': typeof AuthedSettingsBudgetsRoute
   '/settings/team': typeof AuthedSettingsTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/developers': typeof AuthedDevelopersIndexRoute
@@ -315,6 +331,8 @@ export interface FileRoutesById {
   '/_authed/b/$budgetId': typeof AuthedBBudgetIdRouteWithChildren
   '/_authed/developers/jobs': typeof AuthedDevelopersJobsRoute
   '/_authed/developers/mcp': typeof AuthedDevelopersMcpRoute
+  '/_authed/settings/account': typeof AuthedSettingsAccountRoute
+  '/_authed/settings/budgets': typeof AuthedSettingsBudgetsRoute
   '/_authed/settings/team': typeof AuthedSettingsTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_authed/developers/': typeof AuthedDevelopersIndexRoute
@@ -353,6 +371,8 @@ export interface FileRouteTypes {
     | '/b/$budgetId'
     | '/developers/jobs'
     | '/developers/mcp'
+    | '/settings/account'
+    | '/settings/budgets'
     | '/settings/team'
     | '/api/auth/$'
     | '/developers/'
@@ -386,6 +406,8 @@ export interface FileRouteTypes {
     | '/oauth/consent'
     | '/developers/jobs'
     | '/developers/mcp'
+    | '/settings/account'
+    | '/settings/budgets'
     | '/settings/team'
     | '/api/auth/$'
     | '/developers'
@@ -422,6 +444,8 @@ export interface FileRouteTypes {
     | '/_authed/b/$budgetId'
     | '/_authed/developers/jobs'
     | '/_authed/developers/mcp'
+    | '/_authed/settings/account'
+    | '/_authed/settings/budgets'
     | '/_authed/settings/team'
     | '/api/auth/$'
     | '/_authed/developers/'
@@ -569,6 +593,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/settings/'
       preLoaderRoute: typeof AuthedSettingsIndexRouteImport
+      parentRoute: typeof AuthedSettingsRoute
+    }
+    '/_authed/settings/account': {
+      id: '/_authed/settings/account'
+      path: '/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof AuthedSettingsAccountRouteImport
+      parentRoute: typeof AuthedSettingsRoute
+    }
+    '/_authed/settings/budgets': {
+      id: '/_authed/settings/budgets'
+      path: '/budgets'
+      fullPath: '/settings/budgets'
+      preLoaderRoute: typeof AuthedSettingsBudgetsRouteImport
       parentRoute: typeof AuthedSettingsRoute
     }
     '/_authed/settings/team': {
@@ -723,11 +761,15 @@ const AuthedDevelopersRouteWithChildren =
   AuthedDevelopersRoute._addFileChildren(AuthedDevelopersRouteChildren)
 
 interface AuthedSettingsRouteChildren {
+  AuthedSettingsAccountRoute: typeof AuthedSettingsAccountRoute
+  AuthedSettingsBudgetsRoute: typeof AuthedSettingsBudgetsRoute
   AuthedSettingsTeamRoute: typeof AuthedSettingsTeamRoute
   AuthedSettingsIndexRoute: typeof AuthedSettingsIndexRoute
 }
 
 const AuthedSettingsRouteChildren: AuthedSettingsRouteChildren = {
+  AuthedSettingsAccountRoute: AuthedSettingsAccountRoute,
+  AuthedSettingsBudgetsRoute: AuthedSettingsBudgetsRoute,
   AuthedSettingsTeamRoute: AuthedSettingsTeamRoute,
   AuthedSettingsIndexRoute: AuthedSettingsIndexRoute,
 }

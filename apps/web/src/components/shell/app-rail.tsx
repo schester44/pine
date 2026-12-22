@@ -5,6 +5,7 @@ import {
   ChartCandlestick,
   ChartLine,
   ChevronDown,
+  CircleUser,
   Code,
   Gauge,
   Landmark,
@@ -285,6 +286,12 @@ function SettingsNav({ budgetId, compact }: { budgetId: string; compact?: boolea
         <SectionLabel compact={compact}>Household</SectionLabel>
         <Link to="/settings/team" title={tip("Members")} className={cls} activeProps={SUB_ACTIVE}>
           <UsersRound /> {text("Members")}
+        </Link>
+        <Link to="/settings/budgets" title={tip("Budgets")} className={cls} activeProps={SUB_ACTIVE}>
+          <Wallet /> {text("Budgets")}
+        </Link>
+        <Link to="/settings/account" title={tip("Account")} className={cls} activeProps={SUB_ACTIVE}>
+          <CircleUser /> {text("Account")}
         </Link>
         <PermissionGate resource="developerTools" action="view">
           <Link to="/developers" title={tip("Developers")} className={cls} activeProps={SUB_ACTIVE}>
