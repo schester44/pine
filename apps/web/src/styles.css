@@ -227,4 +227,14 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  /* iOS Safari zooms the page when a field under 16px gets focus, and stays zoomed (content then
+     looks cut off on the right). Touch screens get 16px fields. */
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: max(16px, 1em) !important;
+    }
+  }
 }
