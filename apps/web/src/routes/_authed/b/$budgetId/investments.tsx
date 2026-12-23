@@ -44,14 +44,14 @@ function InvestmentsPage() {
   }
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="space-y-5 px-6 py-6">
+    <div>
+      <div className="space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6">
         <div className="flex items-end justify-between gap-4">
-          <h1 className="text-[32px] font-semibold tracking-tight">Investments</h1>
+          <h1 className="text-[26px] font-semibold tracking-tight sm:text-[32px]">Investments</h1>
           {data.asOf && <span className="text-[12px] text-ink-3">As of {new Date(data.asOf).toLocaleString()}</span>}
         </div>
 
-        <section className="card px-6 py-5">
+        <section className="card px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex flex-wrap gap-x-10 gap-y-3">
               <div>

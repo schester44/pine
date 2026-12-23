@@ -64,13 +64,13 @@ function OverviewPage() {
   const nwChange = points.length > 1 ? netWorth - points[0]!.value : null;
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-[1400px] space-y-5 px-6 py-6">
-        <h1 className="text-[32px] font-semibold tracking-tight">Overview</h1>
+    <div>
+      <div className="mx-auto max-w-[1400px] space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6">
+        <h1 className="px-1 text-[26px] font-semibold tracking-tight sm:px-0 sm:text-[32px]">Overview</h1>
 
         <TodoList todos={data.todos} budgetId={budgetId} />
 
-        <section className="card px-6 py-5">
+        <section className="card px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3">Net worth</div>
@@ -84,8 +84,8 @@ function OverviewPage() {
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <Link to="/b/$budgetId/reports/net-worth" params={{ budgetId }} className="text-[13px] font-medium text-ink-2 hover:text-ink">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to="/b/$budgetId/reports/net-worth" params={{ budgetId }} className="whitespace-nowrap text-[13px] font-medium text-ink-2 hover:text-ink">
                 Report →
               </Link>
               <RangePicker value={range} onChange={(r) => save({ range: r })} />
@@ -96,7 +96,7 @@ function OverviewPage() {
           </div>
         </section>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
           <div className="space-y-4">
             {GROUPS.filter((g) => data.groups[g.key].length > 0).map((g) => (
               <GroupCard
@@ -157,7 +157,7 @@ function TodoList({ todos, budgetId }: { todos: Data["todos"]; budgetId: string 
               <ChevronRight className="size-4 text-ink-3" />
             </>
           );
-          const cls = "flex items-center gap-3 px-5 py-2.5 hover:bg-surface-2";
+          const cls = "flex items-center gap-3 px-4 py-2.5 hover:bg-surface-2 sm:px-5";
           return (
             <li key={i}>
               {t.to === "plan" ? (
@@ -210,7 +210,7 @@ function GroupCard({
   const inv = data.investments;
   return (
     <section className="card overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3">
+      <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
         <button onClick={onToggle} className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-left" aria-expanded={open}>
           <ChevronDown className={cn("size-4 self-center text-ink-3 transition-transform", !open && "-rotate-90")} />
           <span className="text-[15px] font-bold">{label}</span>
@@ -257,7 +257,7 @@ function AccountRow({ account: a, kind, data, budgetId, startIdx }: { account: A
       <Link
         to="/b/$budgetId/accounts/$accountId"
         params={{ budgetId, accountId: a.id }}
-        className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 px-5 py-2.5 hover:bg-surface-2 sm:grid-cols-[28px_minmax(0,1fr)_96px_150px]"
+        className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 hover:bg-surface-2 sm:px-5 sm:grid-cols-[28px_minmax(0,1fr)_96px_150px]"
       >
         <span className="flex size-7 items-center justify-center rounded-full bg-surface-2 text-ink-2">
           <TypeIcon type={a.type} kind={kind} />
@@ -334,7 +334,7 @@ function SummaryCard({ data }: { data: Data }) {
   const assets = side(1);
   const debts = side(-1);
   return (
-    <section className="card px-5 py-4">
+    <section className="card px-4 py-4 sm:px-5">
       <h2 className="text-[15px] font-bold">Summary</h2>
       {[
         { label: "Assets", ...assets },

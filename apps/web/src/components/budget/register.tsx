@@ -46,7 +46,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { HistoryControls } from "@/components/budget/history-controls";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { centsToInput, money as formatMoney, parseMoney, todayISO } from "@/lib/money";
 import { MoneyInput, MoneyText, useMoney } from "@/components/budget/demo-mode";
@@ -807,11 +807,17 @@ export function Register({
             aria-describedby={undefined}
             // Don't focus the first field: it would open its list and the phone keyboard.
             onOpenAutoFocus={(e) => e.preventDefault()}
-            className="max-h-[90svh] gap-0 overflow-y-auto rounded-t-panel p-0 pb-[env(safe-area-inset-bottom)]"
+            className="max-h-[92svh] gap-0 overflow-y-auto rounded-t-2xl p-0 pb-[env(safe-area-inset-bottom)]"
           >
-            <SheetTitle className="border-b border-line px-4 py-3 text-[15px] font-bold">
-              {draft?.id ? "Edit transaction" : "Add transaction"}
-            </SheetTitle>
+            <div className="sticky top-0 z-10 bg-surface px-5 pb-3 pt-2">
+              <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" />
+              <div className="flex items-center justify-between gap-3">
+                <SheetTitle className="text-[17px] font-bold">{draft?.id ? "Edit transaction" : "Add transaction"}</SheetTitle>
+                <SheetClose className="-mr-2 flex size-9 items-center justify-center rounded-full text-ink-3 hover:bg-surface-3 hover:text-ink" aria-label="Close">
+                  <X className="size-5" />
+                </SheetClose>
+              </div>
+            </div>
             {draft && (
               <DraftRows
                 stacked
@@ -1457,6 +1463,31 @@ function DraftRows({
   const inflowField = (
     <MoneyInput className={cn(inputCls, "text-right tabular-nums")} inputMode="decimal" data-field="inflow" aria-label="Inflow" onBlur={() => !draft.id && requestSuggestion(draft.payee)} value={draft.inflow} onFocus={(e) => e.currentTarget.select()} onKeyDown={(e) => keepValueOnOperator(e, (v) => set({ inflow: v, outflow: "" }))} onChange={(e) => set({ inflow: e.target.value, outflow: "" })} placeholder="0.00" />
   );
+  const actions = (
+    <>
+        {draft.id && knownPayee && (
+          <Link
+            to="/b/$budgetId/rules"
+            params={{ budgetId }}
+            search={{ new: knownPayee.id }}
+            className="flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[12px] font-semibold text-ink-2 hover:bg-surface-3"
+          >
+            <ListFilter className="size-3.5" /> {stacked ? "Rule" : "Create rule…"}
+          </Link>
+        )}
+        {onDelete && (
+          <button type="button" onClick={onDelete} className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-neg hover:bg-neg-soft">
+            <Trash2 className="size-3.5" /> Delete
+          </button>
+        )}
+        <button type="button" onClick={onCancel} className="h-7 rounded-md px-3 text-[12px] font-semibold text-ink-2 hover:bg-surface-3">
+          Cancel
+        </button>
+        <button type="button" onClick={onSave} className="h-7 rounded-md bg-brand px-3 text-[12px] font-bold text-brand-ink hover:brightness-110">
+          Save
+        </button>
+    </>
+  );
   const footer = (
     <div className="flex items-center gap-2">
       {showCategory && !categoryDisabled && !transferTo && draft.categoryId !== "split" && (
@@ -1501,29 +1532,7 @@ function DraftRows({
           </span>
         </>
       )}
-      <div className="ml-auto flex items-center gap-2">
-        {draft.id && knownPayee && (
-          <Link
-            to="/b/$budgetId/rules"
-            params={{ budgetId }}
-            search={{ new: knownPayee.id }}
-            className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-ink-2 hover:bg-surface-3"
-          >
-            <ListFilter className="size-3.5" /> Create rule…
-          </Link>
-        )}
-        {onDelete && (
-          <button type="button" onClick={onDelete} className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-neg hover:bg-neg-soft">
-            <Trash2 className="size-3.5" /> Delete
-          </button>
-        )}
-        <button type="button" onClick={onCancel} className="h-7 rounded-md px-3 text-[12px] font-semibold text-ink-2 hover:bg-surface-3">
-          Cancel
-        </button>
-        <button type="button" onClick={onSave} className="h-7 rounded-md bg-brand px-3 text-[12px] font-bold text-brand-ink hover:brightness-110">
-          Save
-        </button>
-      </div>
+      {!stacked && <div className="ml-auto flex items-center gap-2">{actions}</div>}
     </div>
   );
 
@@ -1535,11 +1544,11 @@ function DraftRows({
       </label>
     );
     return (
-      <div ref={(el) => { rowRef.current = el; }} data-draft-row className="space-y-3 p-4 [&_input]:h-10 [&_input]:text-[16px]" onKeyDown={onKey}>
+      <div ref={(el) => { rowRef.current = el; }} data-draft-row className="space-y-4 px-5 pb-2 pt-4 [&_input]:h-11 [&_input]:rounded-lg [&_input]:px-3 [&_input]:text-[16px]" onKeyDown={onKey}>
         {showAccount && field("Account", accountField)}
-        <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 [&_input]:w-full">
           {field("Date", dateField)}
-          <div className="pb-2">
+          <div className="pb-2.5">
             <FlagPicker value={draft.flagColor} disabled={false} onChange={(c) => set({ flagColor: c })} />
           </div>
         </div>
@@ -1575,7 +1584,11 @@ function DraftRows({
               </div>
             );
           })}
-        <div className="border-t border-line pt-3 [&>div]:flex-wrap [&>div]:gap-y-2">{footer}</div>
+        <div className="[&>div]:flex-wrap [&>div]:gap-y-2 empty:hidden">{footer}</div>
+        {/* Actions stay on screen while the fields scroll. */}
+        <div className="sticky bottom-0 -mx-5 flex items-center gap-2 border-t border-line bg-surface px-5 py-3 [&>button]:h-10 [&>button]:rounded-full [&>button]:px-4 [&>button]:text-[14px] [&>a]:h-10 [&>a]:text-[13px] [&>button:last-child]:ml-auto [&>button:last-child]:px-6">
+          {actions}
+        </div>
       </div>
     );
   }

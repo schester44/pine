@@ -45,7 +45,9 @@ function AuthedLayout() {
           fallbackBudgetId={fallback?.id}
           budgetName={budgets.find((b) => b.id === (params.budgetId ?? fallback?.id))?.name}
         />
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        {/* `relative`: absolutely positioned helpers (e.g. Radix Select's hidden <select>) stay inside
+            the scroll area instead of stretching the document and adding a second scrollbar. */}
+        <main className="relative min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
       </div>
