@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, useParams } from "@tanstack/react-ro
 import { fetchSession } from "@/lib/session";
 import { listBudgetsAction } from "@/entities/budget/actions";
 import { AppRail } from "@/components/shell/app-rail";
+import { MobileBar } from "@/components/shell/mobile-bar";
 import { getLastBudgetCookie, writeLastBudgetCookie } from "@/lib/last-budget";
 import { useEffect, useState } from "react";
 
@@ -38,9 +39,16 @@ function AuthedLayout() {
   return (
     <div className="flex h-svh overflow-hidden bg-page text-[14px] text-ink">
       <AppRail budgetId={params.budgetId} fallbackBudgetId={fallback?.id} />
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        <Outlet />
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <MobileBar
+          budgetId={params.budgetId}
+          fallbackBudgetId={fallback?.id}
+          budgetName={budgets.find((b) => b.id === (params.budgetId ?? fallback?.id))?.name}
+        />
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

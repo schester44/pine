@@ -46,6 +46,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { HistoryControls } from "@/components/budget/history-controls";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { centsToInput, money as formatMoney, parseMoney, todayISO } from "@/lib/money";
 import { MoneyInput, MoneyText, useMoney } from "@/components/budget/demo-mode";
 import { keepValueOnOperator } from "@/lib/money-input";
@@ -75,7 +77,7 @@ const editableCellInset = "pl-[9px] pr-[17px]";
 
 type EditField = "account" | "date" | "payee" | "category" | "memo" | "outflow" | "inflow";
 
-function focusInput(row: HTMLTableRowElement | null, field: EditField) {
+function focusInput(row: HTMLElement | null, field: EditField) {
   const input = row?.querySelector<HTMLInputElement>(`input[data-field="${field}"]:not(:disabled)`);
   input?.focus();
   return !!input;
@@ -390,10 +392,13 @@ export function Register({
       });
     }
     const hide = editing ? [editing.id, editing.transferTransactionId].filter(Boolean) as string[] : [];
+    // Saving approves the row (and its transfer pair). Rows the server-side filters would leave out
+    // ("Only unapproved", hidden reconciled) aren't shown, or they'd linger until the safety timeout.
+    const shown = add.filter((t) => !(filters?.unapproved && t.approved) && !(filters?.hideReconciled && t.cleared === "RECONCILED"));
     const saved = draft;
     setDraft(null);
     await optimistic(
-      { add, hide },
+      { add: shown, hide },
       () =>
         saved.id
           ? updateTransactionAction({ data: { ...payload, id: saved.id } })
@@ -464,9 +469,9 @@ export function Register({
       toast.success(`Approved ${r.approved} transaction${r.approved === 1 ? "" : "s"}`);
     });
   };
-  const edit = async (t: Txn, event: MouseEvent<HTMLTableRowElement>) => {
+  const edit = async (t: Txn, event: MouseEvent<HTMLElement>) => {
     if (!canEdit || isTemp(t) || event.detail > 1) return;
-    const field = (event.target as Element).closest<HTMLTableCellElement>("td")?.dataset.field as EditField | undefined;
+    const field = (event.target as Element).closest<HTMLElement>("[data-field]")?.dataset.field as EditField | undefined;
     if (t.cleared === "RECONCILED") {
       if (!confirm("This transaction is reconciled. Unlock it to edit? Your reconciled balance may change.")) return;
       try {
@@ -491,19 +496,21 @@ export function Register({
     });
 
   const cols = showCategory ? 10 : 9;
+  // Phones get a list of rows and edit a transaction in a bottom sheet instead of the wide table.
+  const phone = useMediaQuery("(max-width: 767px)");
   const selectedTotal = view.filter((t) => selected.has(t.id)).reduce((s, t) => s + t.amount, 0);
 
   return (
     <div className="card relative flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Toolbar */}
-      <div className="flex h-16 items-center gap-2 border-b border-line px-5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-3 md:h-16 md:flex-nowrap md:px-5 md:py-0">
         {canEdit && (
               <button
                 onClick={() => setDraft(blank())}
                 disabled={accounts.length === 0 || !!(draft && !draft.id)}
                 className="flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-semibold text-brand-ink transition-[filter] hover:brightness-110 disabled:opacity-50"
               >
-                <Plus className="size-4" strokeWidth={2.5} /> Add transaction
+                <Plus className="size-4" strokeWidth={2.5} /> <span className="whitespace-nowrap max-sm:hidden">Add transaction</span><span className="sm:hidden">Add</span>
               </button>
             )}
             {canEdit &&
@@ -558,7 +565,7 @@ export function Register({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <label className="flex h-9 w-64 items-center gap-2 rounded-full bg-surface px-3.5 ring-1 ring-line focus-within:ring-brand">
+            <label className="flex h-9 w-full items-center gap-2 rounded-full bg-surface px-3.5 ring-1 ring-line focus-within:ring-brand max-md:order-last md:w-64">
               <Search className="size-4 text-ink-3" />
               <input
                 value={query}
@@ -590,7 +597,7 @@ export function Register({
       )}
 
       {unapprovedCount > 0 && (
-        <div className="flex h-10 items-center gap-3 border-b border-line bg-surface-2 px-6 text-[13px] shadow-[inset_3px_0_0_var(--color-brand)]">
+        <div className="flex h-10 items-center gap-3 border-b border-line bg-surface-2 px-4 text-[13px] shadow-[inset_3px_0_0_var(--color-brand)] md:px-6">
           <span className="font-semibold text-ink">
             {`${unapprovedCount} transaction${unapprovedCount === 1 ? "" : "s"} to approve`}
           </span>
@@ -614,6 +621,27 @@ export function Register({
       )}
 
       <div className={cn("min-h-0 flex-1 overflow-y-auto", selected.size > 0 && canEdit && "pb-24")}>
+        {phone ? (
+          <ul className="text-sm">
+            {visible.map((t) => (
+              <PhoneRow
+                key={t.id}
+                t={t}
+                showAccount={showAccount}
+                showCategory={showCategory}
+                tracking={isTracking(t.accountId)}
+                balance={running?.get(t.id)}
+                canEdit={canEdit}
+                selected={selected.has(t.id)}
+                selecting={selected.size > 0}
+                onToggleSelect={() => toggleOne(t.id)}
+                onEdit={(e) => edit(t, e)}
+                onApprove={() => approve([t.id])}
+                onToggleCleared={() => toggleCleared(t)}
+              />
+            ))}
+          </ul>
+        ) : (
         <table className="w-full min-w-[60rem] table-fixed border-collapse text-sm">
           <colgroup>
             <col className="w-11" />
@@ -752,6 +780,7 @@ export function Register({
             )}
           </tbody>
         </table>
+        )}
         {page.hasMore && (
           <div className="flex justify-center py-4">
             <button
@@ -762,7 +791,7 @@ export function Register({
             </button>
           </div>
         )}
-        {visible.length === 0 && !draft && (
+        {visible.length === 0 && (!draft || phone) && (
           <div className="py-20 text-center">
             <div className="text-[15px] font-semibold">{query ? "No matching transactions" : "No transactions yet"}</div>
             {!query && canEdit && <div className="mt-1 text-[13px] text-ink-3">Add one to get started.</div>}
@@ -770,7 +799,40 @@ export function Register({
         )}
       </div>
 
-      <div className="flex h-10 items-center border-t border-line px-6 text-[12px] text-ink-3">
+      {phone && (
+        <Sheet open={!!draft} onOpenChange={(o) => !o && setDraft(null)}>
+          <SheetContent
+            side="bottom"
+            showCloseButton={false}
+            aria-describedby={undefined}
+            // Don't focus the first field: it would open its list and the phone keyboard.
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            className="max-h-[90svh] gap-0 overflow-y-auto rounded-t-panel p-0 pb-[env(safe-area-inset-bottom)]"
+          >
+            <SheetTitle className="border-b border-line px-4 py-3 text-[15px] font-bold">
+              {draft?.id ? "Edit transaction" : "Add transaction"}
+            </SheetTitle>
+            {draft && (
+              <DraftRows
+                stacked
+                budgetId={budgetId}
+                draft={draft}
+                setDraft={setDraft}
+                accounts={accounts}
+                options={options}
+                showAccount={showAccount}
+                showCategory={showCategory}
+                cols={cols}
+                onSave={save}
+                onCancel={() => setDraft(null)}
+                onDelete={draft.id ? () => remove(draft.id!) : undefined}
+              />
+            )}
+          </SheetContent>
+        </Sheet>
+      )}
+
+      <div className="flex h-10 items-center border-t border-line px-4 text-[12px] text-ink-3 md:px-6">
         {page.hasMore ? `Showing ${transactions.length.toLocaleString()} of ` : ""}
         {page.total.toLocaleString()} transaction{page.total === 1 ? "" : "s"}
         {serverQuery && ` matching “${serverQuery}”`}
@@ -899,6 +961,115 @@ function FlagSwatches({ value, onPick }: { value: FlagColor | null; onPick: (c: 
   );
 }
 
+/**
+ * One transaction on a phone: payee and amount on the first line; date, category or account, and
+ * memo below. Tap to edit; the checkbox selects for bulk actions.
+ */
+function PhoneRow({
+  t,
+  showAccount,
+  showCategory,
+  tracking,
+  balance,
+  canEdit,
+  selected,
+  selecting,
+  onToggleSelect,
+  onEdit,
+  onApprove,
+  onToggleCleared,
+}: {
+  t: Txn;
+  showAccount: boolean;
+  showCategory: boolean;
+  tracking: boolean;
+  balance: number | undefined;
+  canEdit: boolean;
+  selected: boolean;
+  selecting: boolean;
+  onToggleSelect: () => void;
+  onEdit: (e: MouseEvent<HTMLElement>) => void;
+  onApprove: () => void;
+  onToggleCleared: () => void;
+}) {
+  const money = useMoney();
+  const editable = canEdit && !isTemp(t);
+  const category = !showCategory || tracking ? null : t.subtransactions.length > 0 ? (
+    <span className="inline-flex items-center gap-1">
+      <Split className="size-3" /> Split ({t.subtransactions.length})
+    </span>
+  ) : t.categoryName ? (
+    t.categoryName
+  ) : t.transferAccountId ? null : (
+    <span className="font-semibold text-warn">Needs category</span>
+  );
+  const details = [
+    <span key="d" className="tabular-nums">{formatDate(t.date)}</span>,
+    showAccount ? <span key="a">{t.accountName}</span> : null,
+    category ? <span key="c">{category}</span> : null,
+  ].filter(Boolean);
+
+  return (
+    <li
+      className={cn(
+        "flex items-center gap-3 border-b border-line px-4 py-2.5",
+        selected ? "bg-brand-soft" : "active:bg-surface-2",
+        !t.approved && "shadow-[inset_3px_0_0_var(--color-brand)]",
+        editable && "cursor-pointer",
+      )}
+      onClick={(e) => (selecting && editable ? onToggleSelect() : onEdit(e))}
+    >
+      {editable && (
+        <div className="-m-2 flex p-2" onClick={(e) => e.stopPropagation()}>
+          <Checkbox checked={selected} onChange={onToggleSelect} label="Select transaction" />
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-2">
+          <span data-field="payee" className="min-w-0 flex-1 truncate font-medium">
+            {t.flagColor && <Flag className={cn("mr-1 inline size-3 -translate-y-px fill-current", flagClass(t.flagColor))} />}
+            {t.transferAccountId && <ArrowLeftRight className="mr-1 inline size-3.5 text-ink-3" />}
+            {t.payeeName}
+          </span>
+          <span data-field={t.amount > 0 ? "inflow" : "outflow"} className={cn("shrink-0 font-semibold tabular-nums", t.amount > 0 && "text-brand")}>
+            {t.amount > 0 ? "+" : ""}
+            {money(t.amount)}
+          </span>
+        </div>
+        <div className="mt-0.5 flex items-baseline gap-2 text-[12px] text-ink-3">
+          <span className="flex min-w-0 flex-1 items-baseline gap-1.5 truncate">
+            {details.map((d, i) => (
+              <Fragment key={i}>
+                {i > 0 && <span aria-hidden>·</span>}
+                {d}
+              </Fragment>
+            ))}
+          </span>
+          {balance !== undefined && (
+            <span className={cn("shrink-0 tabular-nums", balance < 0 && "text-neg")}>{money(balance)}</span>
+          )}
+        </div>
+        {t.memo && <div data-field="memo" className="mt-0.5 truncate text-[12px] text-ink-3">{t.memo}</div>}
+      </div>
+      <div className="-m-2 flex shrink-0 p-2" onClick={(e) => e.stopPropagation()}>
+        {!t.approved && canEdit ? (
+          <button
+            type="button"
+            title="Approve"
+            aria-label="Approve"
+            onClick={onApprove}
+            className="inline-flex size-7 items-center justify-center rounded-full text-brand ring-[1.5px] ring-brand ring-inset transition-colors hover:bg-brand hover:text-brand-ink"
+          >
+            <Check className="size-4" strokeWidth={3} />
+          </button>
+        ) : (
+          <ClearedToggle status={t.cleared} disabled={!canEdit || isTemp(t)} onToggle={onToggleCleared} />
+        )}
+      </div>
+    </li>
+  );
+}
+
 // ─── Bulk actions ───────────────────────────────────────────────────────────
 
 function BulkBar({
@@ -940,16 +1111,16 @@ function BulkBar({
     <FloatingBar>
       <button onClick={onClear} className={floatingBtn} aria-label="Clear selection">
         <X className="size-4" />
-        <span>
-          {count} Transaction{plural}
-          <span className="ml-1.5 font-normal text-surface/60 tabular-nums">{money(total)}</span>
+        <span className="whitespace-nowrap">
+          {count}<span className="max-sm:hidden"> Transaction{plural}</span>
+          <span className="ml-1.5 font-normal text-surface/60 tabular-nums max-sm:hidden">{money(total)}</span>
         </span>
       </button>
       <FloatingDivider />
 
       <Popover open={open === "category"} onOpenChange={(o) => setOpen(o ? "category" : null)}>
         <PopoverTrigger className={floatingBtn}>
-          <SquareCheck className="size-4" /> Categorize
+          <SquareCheck className="size-4" /> <span className="max-sm:sr-only">Categorize</span>
         </PopoverTrigger>
         <PopoverContent side="top" align="start" sideOffset={10} className="w-64 p-0">
           <div className="border-b border-line p-2">
@@ -985,7 +1156,7 @@ function BulkBar({
 
       <Popover open={open === "flag"} onOpenChange={(o) => setOpen(o ? "flag" : null)}>
         <PopoverTrigger className={floatingBtn}>
-          <Flag className="size-4 fill-current" /> Flag
+          <Flag className="size-4 fill-current" /> <span className="max-sm:sr-only">Flag</span>
         </PopoverTrigger>
         <PopoverContent side="top" align="center" sideOffset={10} className="w-auto rounded-xl p-1.5">
           <FlagSwatches
@@ -1000,14 +1171,14 @@ function BulkBar({
 
       {onApprove && (
         <button className={floatingBtn} onClick={onApprove}>
-          <CheckCheck className="size-4" /> Approve
+          <CheckCheck className="size-4" /> <span className="max-sm:sr-only">Approve</span>
         </button>
       )}
       <FloatingDivider />
 
       <Popover open={open === "more"} onOpenChange={(o) => (o ? setOpen("more") : closeMore())}>
         <PopoverTrigger className={floatingBtn}>
-          <MoreHorizontal className="size-4" /> More
+          <MoreHorizontal className="size-4" /> <span className="max-sm:sr-only">More</span>
         </PopoverTrigger>
         <PopoverContent side="top" align="end" sideOffset={10} className="w-64 p-1">
           {moreView === "menu" && (
@@ -1121,6 +1292,7 @@ function DraftRows({
   onSave,
   onCancel,
   onDelete,
+  stacked,
 }: {
   budgetId: string;
   draft: Draft;
@@ -1134,14 +1306,18 @@ function DraftRows({
   onSave: () => void;
   onCancel: () => void;
   onDelete?: () => void;
+  /** Phone layout: one labelled field per line, for the bottom sheet. */
+  stacked?: boolean;
 }) {
   const money = useMoney();
   const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
-  const rowRef = useRef<HTMLTableRowElement>(null);
+  const rowRef = useRef<HTMLElement>(null);
   const [startField] = useState(() => initialField ?? (draft.id ? (draft.inflow ? "inflow" : "outflow") : "payee"));
   useEffect(() => {
+    // On a phone, focusing a field would open the keyboard over the sheet before you've seen it.
+    if (stacked) return;
     if (!focusInput(rowRef.current, startField)) focusInput(rowRef.current, "memo");
-  }, [startField]);
+  }, [startField, stacked]);
   const account = accounts.find((a) => a.id === draft.accountId);
   const transferTo = draft.payee.startsWith(TRANSFER_PREFIX)
     ? accounts.find((a) => a.name === draft.payee.slice(TRANSFER_PREFIX.length))
@@ -1230,69 +1406,211 @@ function DraftRows({
   const total = amountOf(draft.outflow, draft.inflow) ?? 0;
   const rowCls = "bg-brand-soft/50";
 
+  const accountField = (
+    <RegisterCombobox
+      field="account"
+      label="Account"
+      className={inputCls}
+      value={draft.accountId}
+      options={accounts.filter((a) => !a.closed || a.id === draft.accountId).map((a) => ({ value: a.id, label: a.name }))}
+      onCommit={(accountId, row) => {
+        set({ accountId });
+        focusInput(row, "date");
+      }}
+    />
+  );
+  const dateField = (
+    <input data-field="date" aria-label="Date" type="date" className={cn(inputCls, "tabular-nums")} value={draft.date} onChange={(e) => set({ date: e.target.value })} />
+  );
+  const payeeField = (
+    <RegisterCombobox
+      field="payee"
+      label="Payee"
+      className={cn(inputCls, "font-medium")}
+      value={draft.payee}
+      options={payeeOptions}
+      onType={setPayee}
+      onCommit={(payee, row) => {
+        if (payee !== draft.payee) setPayee(payee);
+        const onBudgetTransfer = accounts.some((a) => a.onBudget && payee === TRANSFER_PREFIX + a.name);
+        if (onBudgetTransfer || !focusInput(row, "category")) focusInput(row, "memo");
+      }}
+    />
+  );
+  const categoryField = account?.onBudget ? (
+    <CategoryPicker
+      value={draft.categoryId}
+      onChange={(categoryId) => {
+        suggestedRef.current = null;
+        set({ categoryId });
+      }}
+      options={draft.categoryId === "split" ? [{ value: "split", label: "Split transaction" }, ...categoryOptions] : categoryOptions}
+      disabled={categoryDisabled}
+    />
+  ) : null;
+  const memoField = (
+    <input data-field="memo" aria-label="Memo" className={inputCls} value={draft.memo} onChange={(e) => set({ memo: e.target.value })} placeholder="Memo" />
+  );
+  const outflowField = (
+    <MoneyInput className={cn(inputCls, "text-right tabular-nums")} inputMode="decimal" data-field="outflow" aria-label="Outflow" onBlur={() => !draft.id && requestSuggestion(draft.payee)} value={draft.outflow} onFocus={(e) => e.currentTarget.select()} onKeyDown={(e) => keepValueOnOperator(e, (v) => set({ outflow: v, inflow: "" }))} onChange={(e) => set({ outflow: e.target.value, inflow: "" })} placeholder="0.00" />
+  );
+  const inflowField = (
+    <MoneyInput className={cn(inputCls, "text-right tabular-nums")} inputMode="decimal" data-field="inflow" aria-label="Inflow" onBlur={() => !draft.id && requestSuggestion(draft.payee)} value={draft.inflow} onFocus={(e) => e.currentTarget.select()} onKeyDown={(e) => keepValueOnOperator(e, (v) => set({ inflow: v, outflow: "" }))} onChange={(e) => set({ inflow: e.target.value, outflow: "" })} placeholder="0.00" />
+  );
+  const footer = (
+    <div className="flex items-center gap-2">
+      {showCategory && !categoryDisabled && !transferTo && draft.categoryId !== "split" && (
+        <button
+          type="button"
+          className="flex h-7 shrink-0 items-center gap-1 rounded-md border border-brand/30 px-2 text-[12px] font-semibold text-brand hover:bg-brand-soft"
+          onClick={startSplit}
+        >
+          <Split aria-hidden="true" className="size-3.5" /> Split transaction
+        </button>
+      )}
+      {suggestion && suggestion.payee === draft.payee.trim() && suggestion.alternatives.length > 0 && draft.categoryId !== "split" && !categoryDisabled && (
+        <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-ink-3">
+          {suggestion.byRule ? <ListFilter className="size-3.5 shrink-0 text-brand" /> : <Sparkles className="size-3.5 shrink-0 text-brand" />}
+          <span className="shrink-0">{suggestion.byRule ? "Rule" : "Usually"}</span>
+          {suggestion.alternatives.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => set({ categoryId: a.id })}
+              className={cn(
+                "truncate rounded-md px-2 py-0.5 font-semibold ring-1 ring-line hover:bg-surface-3",
+                draft.categoryId === a.id ? "bg-brand-soft text-brand-soft-ink ring-brand/40" : "text-ink-2",
+              )}
+            >
+              {a.name}
+            </button>
+          ))}
+        </div>
+      )}
+      {draft.categoryId === "split" && (
+        <>
+          <button
+            type="button"
+            className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-brand hover:bg-brand-soft"
+            onClick={() => set({ splits: [...draft.splits, { categoryId: "", memo: "", outflow: "", inflow: "" }] })}
+          >
+            <Plus className="size-3.5" /> Add split
+          </button>
+          <span className={cn("text-[12px] tabular-nums", splitSum === total ? "text-ink-3" : "font-semibold text-warn")}>
+            {splitSum === total ? "Splits balance" : `${money(total - splitSum)} left to split`}
+          </span>
+        </>
+      )}
+      <div className="ml-auto flex items-center gap-2">
+        {draft.id && knownPayee && (
+          <Link
+            to="/b/$budgetId/rules"
+            params={{ budgetId }}
+            search={{ new: knownPayee.id }}
+            className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-ink-2 hover:bg-surface-3"
+          >
+            <ListFilter className="size-3.5" /> Create rule…
+          </Link>
+        )}
+        {onDelete && (
+          <button type="button" onClick={onDelete} className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-neg hover:bg-neg-soft">
+            <Trash2 className="size-3.5" /> Delete
+          </button>
+        )}
+        <button type="button" onClick={onCancel} className="h-7 rounded-md px-3 text-[12px] font-semibold text-ink-2 hover:bg-surface-3">
+          Cancel
+        </button>
+        <button type="button" onClick={onSave} className="h-7 rounded-md bg-brand px-3 text-[12px] font-bold text-brand-ink hover:brightness-110">
+          Save
+        </button>
+      </div>
+    </div>
+  );
+
+  if (stacked) {
+    const field = (label: string, control: React.ReactNode) => (
+      <label className="block">
+        <span className="mb-1 block text-[12px] font-semibold text-ink-3">{label}</span>
+        {control}
+      </label>
+    );
+    return (
+      <div ref={(el) => { rowRef.current = el; }} data-draft-row className="space-y-3 p-4 [&_input]:h-10 [&_input]:text-[16px]" onKeyDown={onKey}>
+        {showAccount && field("Account", accountField)}
+        <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+          {field("Date", dateField)}
+          <div className="pb-2">
+            <FlagPicker value={draft.flagColor} disabled={false} onChange={(c) => set({ flagColor: c })} />
+          </div>
+        </div>
+        {field("Payee", payeeField)}
+        {showCategory && categoryField && draft.categoryId !== "split" && field("Category", categoryField)}
+        <div className="grid grid-cols-2 gap-3">
+          {field("Outflow", outflowField)}
+          {field("Inflow", inflowField)}
+        </div>
+        {field("Memo", memoField)}
+        {draft.categoryId === "split" &&
+          draft.splits.map((sp, i) => {
+            const setSplit = (patch: Partial<Draft["splits"][number]>) =>
+              set({ splits: draft.splits.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+            return (
+              <div key={i} className="space-y-2 rounded-xl border border-line p-3">
+                <div className="flex items-center justify-between text-[12px] font-semibold text-ink-3">
+                  Split {i + 1}
+                  <button
+                    type="button"
+                    className="rounded-md px-1.5 py-0.5 font-medium hover:bg-neg-soft hover:text-neg"
+                    onClick={() => set({ splits: draft.splits.filter((_, j) => j !== i) })}
+                  >
+                    Remove
+                  </button>
+                </div>
+                {showCategory && <CategoryPicker value={sp.categoryId} onChange={(categoryId) => setSplit({ categoryId })} options={categoryOptions} />}
+                <input aria-label="Split memo" className={inputCls} value={sp.memo} onChange={(e) => setSplit({ memo: e.target.value })} placeholder="Memo" />
+                <div className="grid grid-cols-2 gap-2">
+                  <MoneyInput aria-label="Split outflow" className={cn(inputCls, "text-right tabular-nums")} inputMode="decimal" value={sp.outflow} onFocus={(e) => e.currentTarget.select()} onKeyDown={(e) => keepValueOnOperator(e, (v) => setSplit({ outflow: v, inflow: "" }))} onChange={(e) => setSplit({ outflow: e.target.value, inflow: "" })} placeholder="Outflow" />
+                  <MoneyInput aria-label="Split inflow" className={cn(inputCls, "text-right tabular-nums")} inputMode="decimal" value={sp.inflow} onFocus={(e) => e.currentTarget.select()} onKeyDown={(e) => keepValueOnOperator(e, (v) => setSplit({ inflow: v, outflow: "" }))} onChange={(e) => setSplit({ inflow: e.target.value, outflow: "" })} placeholder="Inflow" />
+                </div>
+              </div>
+            );
+          })}
+        <div className="border-t border-line pt-3 [&>div]:flex-wrap [&>div]:gap-y-2">{footer}</div>
+      </div>
+    );
+  }
+
   return (
     <>
-      <tr ref={rowRef} className={cn(rowCls, "h-10 border-b border-transparent")} onKeyDown={onKey}>
+      <tr ref={(el) => { rowRef.current = el; }} data-draft-row className={cn(rowCls, "h-10 border-b border-transparent")} onKeyDown={onKey}>
         <td className="pl-6" />
         <td>
           <FlagPicker value={draft.flagColor} disabled={false} onChange={(c) => set({ flagColor: c })} />
         </td>
         {showAccount && (
           <td className="pr-2">
-            <RegisterCombobox
-              field="account"
-              label="Account"
-              className={inputCls}
-              value={draft.accountId}
-              options={accounts.filter((a) => !a.closed || a.id === draft.accountId).map((a) => ({ value: a.id, label: a.name }))}
-              onCommit={(accountId, row) => {
-                set({ accountId });
-                focusInput(row, "date");
-              }}
-            />
+            {accountField}
           </td>
         )}
         <td className="pr-2">
-          <input data-field="date" aria-label="Date" type="date" className={cn(inputCls, "tabular-nums")} value={draft.date} onChange={(e) => set({ date: e.target.value })} />
+          {dateField}
         </td>
         <td className="pr-2">
-          <RegisterCombobox
-            field="payee"
-            label="Payee"
-            className={cn(inputCls, "font-medium")}
-            value={draft.payee}
-            options={payeeOptions}
-            onType={setPayee}
-            onCommit={(payee, row) => {
-              if (payee !== draft.payee) setPayee(payee);
-              const onBudgetTransfer = accounts.some((a) => a.onBudget && payee === TRANSFER_PREFIX + a.name);
-              if (onBudgetTransfer || !focusInput(row, "category")) focusInput(row, "memo");
-            }}
-          />
+          {payeeField}
         </td>
         {showCategory && (
           <td className="pr-2">
-            {account?.onBudget && (
-              <CategoryPicker
-                value={draft.categoryId}
-                onChange={(categoryId) => {
-                  suggestedRef.current = null;
-                  set({ categoryId });
-                }}
-                options={draft.categoryId === "split" ? [{ value: "split", label: "Split transaction" }, ...categoryOptions] : categoryOptions}
-                disabled={categoryDisabled}
-              />
-            )}
+            {categoryField}
           </td>
         )}
         <td className="pr-2">
-          <input data-field="memo" aria-label="Memo" className={inputCls} value={draft.memo} onChange={(e) => set({ memo: e.target.value })} placeholder="Memo" />
+          {memoField}
         </td>
         <td className="pr-2">
-          <MoneyInput className={cn(inputCls, "text-right tabular-nums")} inputMode="decimal" data-field="outflow" aria-label="Outflow" onBlur={() => !draft.id && requestSuggestion(draft.payee)} value={draft.outflow} onFocus={(e) => e.currentTarget.select()} onKeyDown={(e) => keepValueOnOperator(e, (v) => set({ outflow: v, inflow: "" }))} onChange={(e) => set({ outflow: e.target.value, inflow: "" })} placeholder="0.00" />
+          {outflowField}
         </td>
         <td className="pr-2">
-          <MoneyInput className={cn(inputCls, "text-right tabular-nums")} inputMode="decimal" data-field="inflow" aria-label="Inflow" onBlur={() => !draft.id && requestSuggestion(draft.payee)} value={draft.inflow} onFocus={(e) => e.currentTarget.select()} onKeyDown={(e) => keepValueOnOperator(e, (v) => set({ inflow: v, outflow: "" }))} onChange={(e) => set({ inflow: e.target.value, outflow: "" })} placeholder="0.00" />
+          {inflowField}
         </td>
         <td colSpan={showAccount ? 1 : 2} />
       </tr>
@@ -1335,73 +1653,7 @@ function DraftRows({
         })}
       <tr className={cn(rowCls, "border-b border-line")}>
         <td colSpan={cols} className="py-2 pl-6 pr-6">
-          <div className="flex items-center gap-2">
-            {showCategory && !categoryDisabled && !transferTo && draft.categoryId !== "split" && (
-              <button
-                type="button"
-                className="flex h-7 shrink-0 items-center gap-1 rounded-md border border-brand/30 px-2 text-[12px] font-semibold text-brand hover:bg-brand-soft"
-                onClick={startSplit}
-              >
-                <Split aria-hidden="true" className="size-3.5" /> Split transaction
-              </button>
-            )}
-            {suggestion && suggestion.payee === draft.payee.trim() && suggestion.alternatives.length > 0 && draft.categoryId !== "split" && !categoryDisabled && (
-              <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-ink-3">
-                {suggestion.byRule ? <ListFilter className="size-3.5 shrink-0 text-brand" /> : <Sparkles className="size-3.5 shrink-0 text-brand" />}
-                <span className="shrink-0">{suggestion.byRule ? "Rule" : "Usually"}</span>
-                {suggestion.alternatives.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => set({ categoryId: a.id })}
-                    className={cn(
-                      "truncate rounded-md px-2 py-0.5 font-semibold ring-1 ring-line hover:bg-surface-3",
-                      draft.categoryId === a.id ? "bg-brand-soft text-brand-soft-ink ring-brand/40" : "text-ink-2",
-                    )}
-                  >
-                    {a.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            {draft.categoryId === "split" && (
-              <>
-                <button
-                  type="button"
-                  className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-brand hover:bg-brand-soft"
-                  onClick={() => set({ splits: [...draft.splits, { categoryId: "", memo: "", outflow: "", inflow: "" }] })}
-                >
-                  <Plus className="size-3.5" /> Add split
-                </button>
-                <span className={cn("text-[12px] tabular-nums", splitSum === total ? "text-ink-3" : "font-semibold text-warn")}>
-                  {splitSum === total ? "Splits balance" : `${money(total - splitSum)} left to split`}
-                </span>
-              </>
-            )}
-            <div className="ml-auto flex items-center gap-2">
-              {draft.id && knownPayee && (
-                <Link
-                  to="/b/$budgetId/rules"
-                  params={{ budgetId }}
-                  search={{ new: knownPayee.id }}
-                  className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-ink-2 hover:bg-surface-3"
-                >
-                  <ListFilter className="size-3.5" /> Create rule…
-                </Link>
-              )}
-              {onDelete && (
-                <button type="button" onClick={onDelete} className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-neg hover:bg-neg-soft">
-                  <Trash2 className="size-3.5" /> Delete
-                </button>
-              )}
-              <button type="button" onClick={onCancel} className="h-7 rounded-md px-3 text-[12px] font-semibold text-ink-2 hover:bg-surface-3">
-                Cancel
-              </button>
-              <button type="button" onClick={onSave} className="h-7 rounded-md bg-brand px-3 text-[12px] font-bold text-brand-ink hover:brightness-110">
-                Save
-              </button>
-            </div>
-          </div>
+          {footer}
         </td>
       </tr>
     </>

@@ -96,7 +96,7 @@ function RegisterPage({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col p-4 pl-0">
+    <div className="flex h-full min-h-0 flex-col p-3 md:p-4 md:pl-0">
       <AccountHeader
         title={account.name}
         meta={[

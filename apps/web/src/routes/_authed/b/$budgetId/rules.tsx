@@ -100,7 +100,7 @@ function RulesPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col p-4 pl-0">
+    <div className="flex h-full min-h-0 flex-col p-3 md:p-4 md:pl-0">
       <header className="px-2 pb-5 pt-3">
         <h1 className="page-title">Rules</h1>
         <p className="page-subtitle mt-1 max-w-3xl">

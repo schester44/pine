@@ -105,7 +105,7 @@ function PayeesPage() {
   const allVisibleSelected = visible.length > 0 && visible.every((p) => selected.has(p.id));
 
   return (
-    <div className="flex h-full min-h-0 flex-col p-4 pl-0">
+    <div className="flex h-full min-h-0 flex-col p-3 md:p-4 md:pl-0">
       <header className="flex items-center gap-3 px-2 pb-5 pt-3">
         <div>
           <h1 className="page-title">Payees</h1>

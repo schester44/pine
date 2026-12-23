@@ -40,9 +40,9 @@ export function AccountHeader({
   const money = useMoney();
   return (
     <header>
-      <div className="flex items-start gap-4 px-2 pb-5 pt-3">
+      <div className="flex items-start gap-3 px-1 pb-4 pt-1 sm:gap-4 sm:px-2 sm:pb-5 sm:pt-3">
         <div className="min-w-0 flex-1">
-          <h1 className="page-title truncate">{title}</h1>
+          <h1 className="page-title truncate max-sm:text-[1.5rem]">{title}</h1>
           {meta && meta.length > 0 && (
             <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-3">
               {meta.map((m, i) => (
@@ -87,16 +87,16 @@ export function AccountHeader({
       </div>
 
       {(stats.length > 0 || (pills && pills.length > 0)) && (
-      <div className="card mb-4 flex flex-wrap items-center gap-x-10 gap-y-3 px-6 py-5">
-        <div className="flex items-center gap-5">
+      <div className="card mb-3 flex flex-wrap items-center gap-x-10 gap-y-3 px-4 py-4 sm:mb-4 sm:px-6 sm:py-5">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-5">
           {stats.map((s, i) => (
-            <div key={s.label} className="flex items-center gap-5">
+            <div key={s.label} className="flex min-w-0 items-center gap-2.5 sm:gap-5">
               {i > 0 && (
                 <span className="text-[18px] font-light text-ink-3/70">{i === stats.length - 1 && stats.length > 2 ? "=" : "+"}</span>
               )}
               <div>
-                <Amount cents={s.value} className={cn("figure-md block tabular-nums", s.value < 0 && "text-neg")} />
-                <div className="flex items-center gap-1 text-[12px] font-medium text-ink-3">
+                <Amount cents={s.value} className={cn("figure-md block tabular-nums max-sm:text-[1rem]", s.value < 0 && "text-neg")} />
+                <div className="flex items-center gap-1 text-[12px] font-medium leading-tight text-ink-3">
                   {s.icon}
                   {s.label}
                 </div>
@@ -105,7 +105,7 @@ export function AccountHeader({
           ))}
         </div>
         {pills && pills.length > 0 && (
-          <div className="ml-auto flex items-center gap-8">
+          <div className="flex items-center gap-8 sm:ml-auto">
             {pills.map((p) => (
               <div key={p.label} className="flex flex-col items-start gap-1">
                 <span

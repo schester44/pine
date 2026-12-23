@@ -47,7 +47,7 @@ function AllAccountsPage() {
   const uncleared = onBudget.reduce((s, a) => s + a.uncleared, 0);
 
   return (
-    <div className="flex h-full min-h-0 flex-col p-4 pl-0">
+    <div className="flex h-full min-h-0 flex-col p-3 md:p-4 md:pl-0">
       <AccountHeader
         title="All Accounts"
         meta={[{ label: `${onBudget.length} budget account${onBudget.length === 1 ? "" : "s"}` }]}

@@ -21,7 +21,7 @@ export function RegisterCombobox({
   label: string;
   value: string;
   options: RegisterOption[];
-  onCommit: (value: string, row: HTMLTableRowElement | null) => void;
+  onCommit: (value: string, row: HTMLElement | null) => void;
   /** Payees also accept a name that isn't in the list. */
   onType?: (value: string) => void;
   disabled?: boolean;
@@ -57,7 +57,7 @@ export function RegisterCombobox({
   };
   const commit = (next: string) => {
     close();
-    onCommit(next, input.current?.closest("tr") ?? null);
+    onCommit(next, input.current?.closest<HTMLElement>("[data-draft-row]") ?? null);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.defaultPrevented || e.nativeEvent.isComposing) return;

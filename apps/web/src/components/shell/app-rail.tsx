@@ -44,7 +44,16 @@ const SECTIONS: Array<{ key: string; label: string; match: (a: Account) => boole
 
 const COLLAPSED_KEY = "pine.rail.collapsed";
 
-export function AppRail({ budgetId: routeBudgetId, fallbackBudgetId }: { budgetId?: string; fallbackBudgetId?: string }) {
+export function AppRail({
+  budgetId: routeBudgetId,
+  fallbackBudgetId,
+  drawer,
+}: {
+  budgetId?: string;
+  fallbackBudgetId?: string;
+  /** Rendered inside the mobile drawer: full width, never collapsed. */
+  drawer?: boolean;
+}) {
   // Pages outside a budget (Settings, Developers) show the nav for the budget last opened.
   const budgetId = routeBudgetId ?? fallbackBudgetId;
   // Accounts come from the /b/$budgetId layout loader (refreshed by router.invalidate()).
@@ -56,14 +65,15 @@ export function AppRail({ budgetId: routeBudgetId, fallbackBudgetId }: { budgetI
   const settingsMode = !budgetMatch || /^\/b\/[^/]+\/(rules|payees|bank-sync)(\/|$)/.test(pathname);
   const [adding, setAdding] = useState(false);
   const [closedOpen, setClosedOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsedPref, setCollapsed] = useState(false);
+  const collapsed = !drawer && collapsedPref;
 
   // Read after mount so server and client render the same markup.
   useEffect(() => {
     setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1");
   }, []);
   const toggleCollapsed = () => {
-    const next = !collapsed;
+    const next = !collapsedPref;
     setCollapsed(next);
     localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
   };
@@ -95,8 +105,8 @@ export function AppRail({ budgetId: routeBudgetId, fallbackBudgetId }: { budgetI
   return (
     <aside
       className={cn(
-        "flex shrink-0 flex-col bg-rail text-rail-ink",
-        collapsed ? "w-[76px]" : "w-[288px]",
+        "shrink-0 flex-col bg-rail text-rail-ink",
+        drawer ? "flex h-full w-full" : cn("hidden md:flex", collapsed ? "w-[76px]" : "w-[288px]"),
       )}
     >
       <div className="p-3">
@@ -231,7 +241,7 @@ export function AppRail({ budgetId: routeBudgetId, fallbackBudgetId }: { budgetI
             <AddAccountDialog budgetId={budgetId} open={adding} onOpenChange={setAdding} />
           </>
         )}
-        <button
+        {!drawer && <button
           onClick={toggleCollapsed}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -242,7 +252,7 @@ export function AppRail({ budgetId: routeBudgetId, fallbackBudgetId }: { budgetI
           )}
         >
           {collapsed ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
-        </button>
+        </button>}
       </div>
       {!budgetId && !collapsed && (
         <div className="mt-auto p-4 text-sm text-rail-ink-2">

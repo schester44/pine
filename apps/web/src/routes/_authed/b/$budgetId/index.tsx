@@ -44,6 +44,8 @@ import { CoverOverspending, type CoverSource } from "@/components/budget/cover-o
 import { TargetEditor } from "@/components/budget/target-editor";
 import { HistoryControls } from "@/components/budget/history-controls";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { FloatingBar } from "@/components/budget/floating-bar";
 import { AssignMenu, type AssignTarget } from "@/components/budget/assign-menu";
 import {
@@ -337,7 +339,7 @@ function PlanPage() {
     <CategoryLookupCtx value={categoryById}>
     <FundContext value={canEdit ? assign : null}>
     <MonthCtx value={data.month}>
-    <div className="flex h-full min-h-0 flex-col p-4 pl-0">
+    <div className="flex h-full min-h-0 flex-col p-3 md:p-4 md:pl-0">
       <div className="relative isolate">
         {/* Decoration: spending curve behind the header, from the page's top edge. */}
         <MonthSpendingBackdrop
@@ -356,7 +358,7 @@ function PlanPage() {
       <div className="flex min-h-0 flex-1 gap-4">
       <div className="relative flex min-w-0 flex-1 flex-col">
         <div className="data-panel flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5 sm:px-4">
           <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-surface-2 p-1">
             {FILTERS.map((f) => {
               const count = f.key === "all" ? null : allCategories.filter(f.test).length;
@@ -426,7 +428,7 @@ function PlanPage() {
           <table className="w-full border-separate border-spacing-0 text-[14px]">
             <thead className="sticky top-0 z-10 bg-surface-2">
               <tr className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3 [&>th]:border-b [&>th]:border-line">
-                <th className="py-2.5 pl-6 text-left">
+                <th className="py-2.5 pl-3 text-left sm:pl-6">
                   <div className="flex items-center gap-2">
                     <button
                       className="flex items-center gap-2 uppercase"
@@ -453,9 +455,9 @@ function PlanPage() {
                     )}
                   </div>
                 </th>
-                <th className="w-36 py-2.5 pr-4 text-right">Assigned</th>
-                <th className="w-32 py-2.5 pr-4 text-right">Activity</th>
-                <th className="w-40 py-2.5 pr-6 text-right">Available</th>
+                <th className="w-24 py-2.5 pr-3 text-right sm:w-36 sm:pr-4">Assigned</th>
+                <th className="hidden w-32 py-2.5 pr-4 text-right sm:table-cell">Activity</th>
+                <th className="w-28 py-2.5 pr-3 text-right sm:w-40 sm:pr-6">Available</th>
               </tr>
             </thead>
             <SortableLedger
@@ -564,7 +566,7 @@ function PlanPage() {
 function PlanHeader({ data, budgetId, assign }: { data: Data; budgetId: string; assign: React.ReactNode }) {
   const today = currentMonth();
   return (
-    <header className="flex items-center gap-4 pb-5 pl-2 pt-3">
+    <header className="flex flex-col items-stretch gap-3 pb-4 pt-1 sm:flex-row sm:items-center sm:gap-4 sm:pb-5 sm:pl-2 sm:pt-3">
       <div className="min-w-0">
       <div className="flex min-w-0 items-center gap-1">
         <MonthArrow budgetId={budgetId} month={addMonths(data.month, -1)} disabled={data.month <= data.budget.firstMonth} dir="left" />
@@ -583,10 +585,10 @@ function PlanHeader({ data, budgetId, assign }: { data: Data; budgetId: string; 
           </Link>
         )}
       </div>
-      <SpendingVsLastMonth byDay={data.spending} month={data.month} className="ml-9 mt-1" />
+      <SpendingVsLastMonth byDay={data.spending} month={data.month} className="ml-9 mt-1 max-sm:hidden" />
       </div>
 
-      <div className="ml-auto shrink-0 xl:w-[360px]">
+      <div className="shrink-0 sm:ml-auto xl:w-[360px]">
         <ReadyToAssignCard data={data} budgetId={budgetId} action={assign} />
       </div>
     </header>
@@ -739,7 +741,7 @@ function GroupBody({
       >
         <td className="py-2 pl-1.5 font-semibold">
           <div className="flex items-center gap-1">
-            <span className="w-5" />
+            <span className="w-1 sm:w-5" />
             <button
               onClick={onToggle}
               className="rounded p-0.5 text-ink-3 hover:bg-surface-3"
@@ -751,7 +753,7 @@ function GroupBody({
             {canEdit && !g.isSystem && (
               <button
                 title="Add category"
-                className="ml-1 text-brand opacity-0 transition-opacity hover:text-brand-strong focus-visible:opacity-100 group-hover/header:opacity-100"
+                className="ml-1 text-brand opacity-0 transition-opacity hover:text-brand-strong focus-visible:opacity-100 group-hover/header:opacity-100 pointer-coarse:opacity-100"
                 onClick={onAddCategory}
               >
                 <PlusCircle className="size-[18px]" />
@@ -759,9 +761,9 @@ function GroupBody({
             )}
           </div>
         </td>
-        <td className="py-2 pr-4 text-right font-semibold tabular-nums">{money(g.assigned)}</td>
-        <td className="py-2 pr-4 text-right font-semibold tabular-nums">{money(g.activity)}</td>
-        <td className="py-2 pr-6 text-right font-semibold tabular-nums">{money(g.available)}</td>
+        <td className="py-2 pr-3 text-right font-semibold tabular-nums sm:pr-4">{money(g.assigned)}</td>
+        <td className="hidden py-2 pr-4 text-right font-semibold tabular-nums sm:table-cell">{money(g.activity)}</td>
+        <td className="py-2 pr-3 text-right font-semibold tabular-nums sm:pr-6">{money(g.available)}</td>
       </tr>
       {!hideRows && (
         <CategoryList ids={rows}>
@@ -854,11 +856,11 @@ function CategoryRow({
         isDragging && DRAGGING_ROW,
       )}
     >
-      <td className={cn("pl-1.5 pr-4", showProgressBars ? "py-2.5" : "py-2 pointer-fine:py-1.5")}>
+      <td className={cn("pl-1.5 pr-2 sm:pr-4", showProgressBars ? "py-2.5" : "py-2 pointer-fine:py-1.5")}>
         <div className="flex items-center">
-          <span className="w-5" />
-          <div className={cn("min-w-0 flex-1 pl-8", showProgressBars && "flex min-h-[33px] flex-col justify-center gap-2")}>
-            <div className="flex items-baseline justify-between gap-4 leading-5">
+          <span className="w-1 sm:w-5" />
+          <div className={cn("min-w-0 flex-1 pl-7 sm:pl-8", showProgressBars && "flex min-h-[33px] flex-col justify-center gap-2")}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 leading-5 max-sm:flex-col max-sm:items-start">
               <span onDoubleClick={onRename} title={c.name} className="min-w-0 truncate font-medium">
                 {c.name}
               </span>
@@ -889,13 +891,13 @@ function CategoryRow({
           </div>
         </div>
       </td>
-      <td className="py-2 pr-4 text-right pointer-fine:py-1" onClick={(e) => e.stopPropagation()}>
+      <td className="py-2 pr-3 text-right sm:pr-4 pointer-fine:py-1" onClick={(e) => e.stopPropagation()}>
         {editing ? (
           <MoneyInput
             ref={inputRef}
             autoFocus
             inputMode="decimal"
-            className="-mr-[9px] w-32 rounded-md border border-brand bg-surface px-2 py-1 text-right tabular-nums outline-none ring-2 ring-brand/20"
+            className="-mr-[9px] w-24 rounded-md border border-brand bg-surface px-2 py-1 text-right tabular-nums outline-none ring-2 ring-brand/20"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}
@@ -910,16 +912,16 @@ function CategoryRow({
             disabled={!canEdit || demo}
             title={demo ? "Turn off Demo mode to edit amounts" : undefined}
             onClick={startEdit}
-            className="-mr-[9px] w-32 rounded-md border border-transparent px-2 py-1 text-right tabular-nums hover:border-line disabled:hover:border-transparent"
+            className="-mr-[9px] w-24 rounded-md border border-transparent px-2 py-1 text-right tabular-nums hover:border-line disabled:hover:border-transparent"
           >
             {money(c.assigned)}
           </button>
         )}
       </td>
-      <td className="py-2 pr-4 text-right tabular-nums text-ink-2 pointer-fine:py-1" onClick={(e) => e.stopPropagation()}>
+      <td className="hidden py-2 pr-4 text-right tabular-nums text-ink-2 sm:table-cell pointer-fine:py-1" onClick={(e) => e.stopPropagation()}>
         {c.kind === "NORMAL" && c.activity !== 0 ? <ActivityPopover c={c} /> : money(c.activity)}
       </td>
-      <td className="py-2 pr-6 text-right pointer-fine:py-1">
+      <td className="py-2 pr-3 text-right sm:pr-6 pointer-fine:py-1">
         <div className="-mr-2">
           <AvailablePill c={c} />
         </div>
@@ -1199,13 +1201,41 @@ function FundTargetButton({ c, amount }: { c: Category; amount: number }) {
   );
 }
 
+/**
+ * Category details or the month summary. A side column on wide screens; below `xl` a selected
+ * category opens the same content in a bottom sheet.
+ */
 function Inspector({ data, selected, onClose }: { data: Data; selected: Category | null; onClose: () => void }) {
+  const wide = useMediaQuery("(min-width: 1280px)");
+  return (
+    <>
+      <aside className="hidden w-[360px] shrink-0 overflow-y-auto xl:block">
+        <InspectorContent data={data} selected={selected} onClose={onClose} />
+      </aside>
+      {!wide && (
+        <Sheet open={!!selected} onOpenChange={(o) => !o && onClose()}>
+          <SheetContent
+            side="bottom"
+            showCloseButton={false}
+            aria-describedby={undefined}
+            className="max-h-[85svh] gap-0 overflow-y-auto rounded-t-panel bg-page p-4 pb-[max(1rem,env(safe-area-inset-bottom))] xl:hidden"
+          >
+            <SheetTitle className="sr-only">{selected?.name ?? "Category"}</SheetTitle>
+            {selected && <InspectorContent data={data} selected={selected} onClose={onClose} />}
+          </SheetContent>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+function InspectorContent({ data, selected, onClose }: { data: Data; selected: Category | null; onClose: () => void }) {
   const money = useMoney();
   const monthName = monthLabel(data.month).split(" ")[0];
   const shortfalls = data.groups.flatMap((g) => g.categories).filter((c) => c.available < 0);
 
   return (
-    <aside className="hidden w-[360px] shrink-0 overflow-y-auto xl:block">
+    <>
       {selected ? (
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-3">
@@ -1277,7 +1307,7 @@ function Inspector({ data, selected, onClose }: { data: Data; selected: Category
           )}
         </div>
       )}
-    </aside>
+    </>
   );
 }
 
@@ -1345,7 +1375,7 @@ function FutureAssignedCard({ budgetId, months }: { budgetId: string; months: { 
 }
 
 function Card({ children }: { children: React.ReactNode }) {
-  return <div className="card p-6">{children}</div>;
+  return <div className="card p-4 sm:p-6">{children}</div>;
 }
 
 function Line({ label, value, signed }: { label: string; value: number; signed?: boolean }) {

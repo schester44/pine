@@ -27,18 +27,27 @@ import { cn } from "@/lib/utils";
 /** Controls inside a draggable row keep working: a press on one of them never starts a drag. */
 const INTERACTIVE = "button, input, textarea, select, a, [contenteditable], [data-no-drag]";
 
-class RowPointerSensor extends PointerSensor {
-  static override activators: typeof PointerSensor.activators = [
-    {
-      eventName: "onPointerDown",
-      handler: ({ nativeEvent: e }, { onActivation }) => {
-        if (!e.isPrimary || e.button !== 0) return false;
-        if (e.target instanceof Element && e.target.closest(INTERACTIVE)) return false;
-        onActivation?.({ event: e });
-        return true;
-      },
+const rowActivator = (touch: boolean): typeof PointerSensor.activators => [
+  {
+    eventName: "onPointerDown",
+    handler: ({ nativeEvent: e }, { onActivation }) => {
+      if (!e.isPrimary || e.button !== 0) return false;
+      if ((e.pointerType === "touch") !== touch) return false;
+      if (e.target instanceof Element && e.target.closest(INTERACTIVE)) return false;
+      onActivation?.({ event: e });
+      return true;
     },
-  ];
+  },
+];
+
+/** Mouse and pen: drag after a few pixels of movement. */
+class RowPointerSensor extends PointerSensor {
+  static override activators = rowActivator(false);
+}
+
+/** Touch: drag only after a long press, so swiping the list still scrolls it. */
+class RowTouchSensor extends PointerSensor {
+  static override activators = rowActivator(true);
 }
 
 /** Display order: group ids, and category ids per group. */
@@ -75,6 +84,7 @@ export function SortableLedger({
 
   const sensors = useSensors(
     useSensor(RowPointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(RowTouchSensor, { activationConstraint: { delay: 400, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
