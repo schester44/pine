@@ -60,8 +60,10 @@ just because it's money moving out.
   rows the same height and vertically center the name in rows without a bar. **View → Show progress
   bars** switches to shorter rows; status text and amounts stay visible. The preference is
   remembered per budget in the current browser.
-- **Ready to Assign:** Use a small bordered panel beside the month heading. Show the status label
-  and amount on the left and the green **Assign** button on the right. A short note can explain
+- **Ready to Assign:** Place it in the ledger column, right-aligned above the ledger and the
+  Available column it feeds, not over the inspector. Tint the panel by state: soft green with money
+  to assign, soft red when overassigned, plain surface when everything is assigned. Show the status
+  label and a `figure-xl` amount on the left and the green **Assign** button on the right. A short note can explain
   prior overspending or uncategorized money. Don't add an assigned-versus-total bar without a
   meaningful denominator; the month's breakdown lives in the inspector.
 

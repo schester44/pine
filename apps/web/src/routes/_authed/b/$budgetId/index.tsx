@@ -32,7 +32,7 @@ import {
   assignFromReadyAction,
   listCategoryActivityAction,
 } from "@/entities/budget/actions";
-import { MonthSpendingBackdrop, SpendingVsLastMonth } from "@/components/budget/month-spending-chart";
+import { SpendingVsLastMonth } from "@/components/budget/month-spending-chart";
 import { centsToInput, money as formatMoney, monthLabel, parseMoney } from "@/lib/money";
 import { Amount, MoneyInput, MoneyText, useDemoMode, useMoney } from "@/components/budget/demo-mode";
 import { cn } from "@/lib/utils";
@@ -340,23 +340,13 @@ function PlanPage() {
     <FundContext value={canEdit ? assign : null}>
     <MonthCtx value={data.month}>
     <div className="flex h-full min-h-0 flex-col p-3 md:p-4 md:pl-0">
-      <div className="relative isolate">
-        {/* Decoration: spending curve behind the header, from the page's top edge. */}
-        <MonthSpendingBackdrop
-          byDay={data.spending}
-          month={data.month}
-          height={148}
-          className="absolute inset-x-0 -top-4 -z-10 hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)] md:block"
-        />
+      <div className="flex min-h-0 flex-1 gap-4">
+      <div className="relative flex min-w-0 flex-1 flex-col">
         <PlanHeader
           data={data}
           budgetId={budgetId}
           assign={canEdit ? <AssignMenu readyToAssign={data.summary.readyToAssign} categories={assignTargets} onManual={assignManually} onAuto={autoAssign} /> : null}
         />
-      </div>
-
-      <div className="flex min-h-0 flex-1 gap-4">
-      <div className="relative flex min-w-0 flex-1 flex-col">
         <div className="data-panel flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5 sm:px-4">
           <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-surface-2 p-1">
@@ -567,7 +557,9 @@ function PlanPage() {
 function PlanHeader({ data, budgetId, assign }: { data: Data; budgetId: string; assign: React.ReactNode }) {
   const today = currentMonth();
   return (
-    <header className="flex flex-col items-stretch gap-3 pb-4 pt-1 sm:flex-row sm:items-center sm:gap-4 sm:pb-5 sm:pl-2 sm:pt-3">
+    // Sits above the ledger, not beside the inspector: the month on the left, Ready to Assign
+    // flush with the ledger's right edge, over the Available column it feeds.
+    <header className="flex flex-col items-stretch gap-3 pb-3 pt-1 sm:flex-row sm:items-center sm:gap-4 sm:pb-4 sm:pl-2">
       <div className="min-w-0">
       <div className="flex min-w-0 items-center gap-1">
         <MonthArrow budgetId={budgetId} month={addMonths(data.month, -1)} disabled={data.month <= data.budget.firstMonth} dir="left" />
@@ -589,7 +581,7 @@ function PlanHeader({ data, budgetId, assign }: { data: Data; budgetId: string; 
       <SpendingVsLastMonth byDay={data.spending} month={data.month} className="ml-9 mt-1 max-sm:hidden" />
       </div>
 
-      <div className="shrink-0 sm:ml-auto xl:w-[360px]">
+      <div className="shrink-0 sm:ml-auto sm:min-w-[22rem]">
         <ReadyToAssignCard data={data} budgetId={budgetId} action={assign} />
       </div>
     </header>
@@ -597,8 +589,8 @@ function PlanHeader({ data, budgetId, assign }: { data: Data; budgetId: string; 
 }
 
 /**
- * Ready to Assign: a white card on the gray, the amount colored by state, the Assign button on the
- * right. Anything that changed it unexpectedly (last month's overspending, uncategorized money)
+ * Ready to Assign: a card tinted by state (green with money to assign, red when overassigned,
+ * white when everything is assigned), a large amount, and the Assign button on the right. Anything that changed it unexpectedly (last month's overspending, uncategorized money)
  * is a small line under the amount, not a separate note on the page.
  */
 function ReadyToAssignCard({ data, budgetId, action }: { data: Data; budgetId: string; action: React.ReactNode }) {
@@ -610,14 +602,28 @@ function ReadyToAssignCard({ data, budgetId, action }: { data: Data; budgetId: s
   const uncategorized = data.summary.uncategorized;
 
   return (
-    <div className="data-panel flex items-center justify-between gap-6 px-4 py-3">
+    <div
+      className={cn(
+        "flex items-center justify-between gap-6 rounded-panel border px-5 py-3.5",
+        state === "pos" && "border-brand/25 bg-brand-soft",
+        state === "zero" && "border-line bg-surface",
+        state === "neg" && "border-neg/25 bg-neg-soft",
+      )}
+    >
       <div>
-        <div className="text-[13px] font-medium text-ink-3">
+        <div
+          className={cn(
+            "text-[13px] font-semibold",
+            state === "pos" && "text-brand-soft-ink",
+            state === "zero" && "text-ink-3",
+            state === "neg" && "text-neg-soft-ink",
+          )}
+        >
           {label}
         </div>
         <div
           className={cn(
-            "figure-lg mt-1.5 tabular-nums",
+            "figure-xl mt-1 tabular-nums",
             state === "pos" && "text-brand-strong",
             state === "zero" && "text-ink",
             state === "neg" && "text-neg",
@@ -626,7 +632,7 @@ function ReadyToAssignCard({ data, budgetId, action }: { data: Data; budgetId: s
           <Amount cents={rta} />
         </div>
         {(overspent > 0 || uncategorized !== 0) && (
-          <div className="mt-2 flex flex-col gap-0.5 text-[12px] text-ink-3">
+          <div className="mt-2 flex flex-col gap-0.5 text-[12px] text-ink-2">
             {overspent > 0 && (
               <span>
                 <span className="font-medium tabular-nums text-neg">−{money(overspent)}</span> overspent in{" "}
