@@ -45,7 +45,7 @@ export function AssignMenu({
           Assign
           <ChevronDown className="size-4 transition-transform [[data-state=open]>&]:rotate-180" />
         </PopoverTrigger>
-        <PopoverContent align="end" sideOffset={10} className="w-[22rem]">
+        <PopoverContent align="end" sideOffset={10} className="w-[22rem] max-w-[calc(100vw-1rem)]">
           <div className="p-2">
             <div className="grid grid-cols-2 rounded-full bg-surface-2 p-1">
               {(["manual", "auto"] as const).map((t) => (

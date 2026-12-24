@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Check, Search, Wallet } from "lucide-react";
 import { Amount, useMoney } from "@/components/budget/demo-mode";
 import { cn } from "@/lib/utils";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 export type CoverSource = { id: string | null; name: string; group: string; available: number };
 
@@ -22,6 +23,7 @@ export function CoverOverspending({
 }) {
   const money = useMoney();
   const [query, setQuery] = useState("");
+  const touch = useMediaQuery("(pointer: coarse)");
   const q = query.trim().toLowerCase();
   const rta = sources.find((s) => s.id === null);
   const showRta = rta && (!q || "ready to assign".includes(q));
@@ -41,17 +43,19 @@ export function CoverOverspending({
   const empty = !showRta && groups.length === 0;
 
   return (
-    <div className="w-[20rem]">
-      <div className="px-4 pb-3 pt-4">
+    // Fits the space Radix measured beside the trigger; the source list scrolls inside it.
+    <div className="flex max-h-[var(--radix-popover-content-available-height,32rem)] w-[20rem] max-w-[calc(100vw-1rem)] flex-col">
+      <div className="shrink-0 px-4 pb-3 pt-4">
         <div className="text-[12px] font-medium text-ink-3">Cover {categoryName}</div>
         <Amount cents={shortfall} className="figure-lg mt-1 block tabular-nums" />
       </div>
 
-      <div className="px-3 pb-2">
+      <div className="shrink-0 px-3 pb-2">
         <label className="flex items-center gap-2 rounded-lg bg-surface-2 px-2.5 py-2 ring-1 ring-line transition-shadow focus-within:ring-brand">
           <Search className="size-4 shrink-0 text-ink-3" />
           <input
-            autoFocus
+            // On touch, focusing would open the keyboard over the list.
+            autoFocus={!touch}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Take money from…"
@@ -60,7 +64,7 @@ export function CoverOverspending({
         </label>
       </div>
 
-      <div className="max-h-[20rem] overflow-y-auto border-t border-line px-1.5 pb-1.5 pt-1">
+      <div className="min-h-0 max-h-[20rem] flex-1 overflow-y-auto overscroll-contain border-t border-line px-1.5 pb-1.5 pt-1">
         {showRta && rta && (
           <SourceRow
             source={rta}

@@ -425,7 +425,8 @@ function PlanPage() {
         </div>
 
         <div className={cn("min-h-0 flex-1 overflow-auto", searchOpen && "pb-24")}>
-          <table className="w-full border-separate border-spacing-0 text-[14px]">
+          {/* Fixed layout: long category names truncate instead of widening the table. */}
+          <table className="w-full table-fixed border-separate border-spacing-0 text-[14px]">
             <thead className="sticky top-0 z-10 bg-surface-2">
               <tr className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3 [&>th]:border-b [&>th]:border-line">
                 <th className="py-2.5 pl-3 text-left sm:pl-6">
@@ -749,7 +750,7 @@ function GroupBody({
             >
               <ChevronDown className={cn("size-5 transition-transform", collapsed && "-rotate-90")} />
             </button>
-            <span className="ml-1">{g.name}</span>
+            <span className="ml-1 min-w-0 truncate">{g.name}</span>
             {canEdit && !g.isSystem && (
               <button
                 title="Add category"
@@ -860,8 +861,8 @@ function CategoryRow({
         <div className="flex items-center">
           <span className="w-1 sm:w-5" />
           <div className={cn("min-w-0 flex-1 pl-7 sm:pl-8", showProgressBars && "flex min-h-[33px] flex-col justify-center gap-2")}>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 leading-5 max-sm:flex-col max-sm:items-start">
-              <span onDoubleClick={onRename} title={c.name} className="min-w-0 truncate font-medium">
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 leading-5 max-sm:flex-col max-sm:items-start">
+              <span onDoubleClick={onRename} title={c.name} className="min-w-0 max-w-full truncate font-medium">
                 {c.name}
               </span>
               {status && (
@@ -1088,6 +1089,8 @@ function AvailablePillView({
 function CoverButton({ c }: { c: Category }) {
   const ctx = use(CoverContext);
   const [open, setOpen] = useState(false);
+  // In the side inspector it opens to the left; in the phone sheet there is no room for that.
+  const wide = useMediaQuery("(min-width: 1280px)");
   if (!ctx) return null;
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -1096,7 +1099,7 @@ function CoverButton({ c }: { c: Category }) {
           Cover overspending
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" side="left">
+      <PopoverContent align="start" side={wide ? "left" : "bottom"}>
         <CoverOverspending
           categoryName={c.name}
           shortfall={-c.available}
