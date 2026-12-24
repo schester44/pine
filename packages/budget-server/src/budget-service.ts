@@ -682,6 +682,7 @@ export async function listTransactions(
     const cents = Number.isFinite(amount) && /\d/.test(q) ? Math.round(amount * 100) : null;
     where.OR = [
       { payee: { name: text } },
+      { importedPayee: text },
       { memo: text },
       { category: { name: text } },
       { account: { name: text } },

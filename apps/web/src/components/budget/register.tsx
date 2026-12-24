@@ -70,6 +70,8 @@ type Draft = {
   inflow: string;
   flagColor: FlagColor | null;
   splits: Array<{ categoryId: string; memo: string; outflow: string; inflow: string }>;
+  /** Read-only: the bank's description of an imported transaction. */
+  bankText?: string | null;
 };
 
 // Match the editor's 8px cell gutter and 8px + 1px input inset on both text edges.
@@ -94,6 +96,17 @@ export const FLAGS: Array<{ color: FlagColor; label: string; className: string }
   { color: "PURPLE", label: "Purple", className: "text-[#a855f7]" },
 ];
 const flagClass = (c: FlagColor | null) => FLAGS.find((f) => f.color === c)?.className;
+
+/**
+ * The description the bank sent, when it says more than the payee name. "PayPal" alone doesn't
+ * tell you who was paid; "THERESALFRIESS INST XFER PAYPAL ACH WEB" does.
+ */
+function bankText(t: { payeeName: string | null; importedPayee: string | null }): string | null {
+  const raw = t.importedPayee?.trim();
+  if (!raw) return null;
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return norm(raw) === norm(t.payeeName ?? "") ? null : raw;
+}
 
 const formatDate = (iso: string) => {
   const [y, m, d] = iso.split("-");
@@ -305,6 +318,7 @@ export function Register({
     outflow: t.amount < 0 ? centsToInput(-t.amount) : "",
     inflow: t.amount > 0 ? centsToInput(t.amount) : "",
     flagColor: t.flagColor,
+    bankText: t.importedPayee,
     splits: t.subtransactions.map((s) => ({
       categoryId: s.categoryId ?? "",
       memo: s.memo ?? "",
@@ -717,9 +731,10 @@ export function Register({
                     </td>
                     {showAccount && <td data-field="account" className={cn("truncate text-ink-2", editableCellInset)}>{t.accountName}</td>}
                     <td data-field="date" className={cn("tabular-nums text-ink-2", editableCellInset)}>{formatDate(t.date)}</td>
-                    <td data-field="payee" className={cn("truncate font-medium", editableCellInset)} title={t.importedPayee ?? undefined}>
+                    <td data-field="payee" className={cn("truncate font-medium", editableCellInset)} title={t.importedPayee ? `Bank: ${t.importedPayee}` : undefined}>
                       {t.transferAccountId && <ArrowLeftRight className="mr-1.5 inline size-3.5 text-ink-3" />}
                       {t.payeeName}
+                      {bankText(t) && <span className="ml-1.5 text-[12px] font-normal text-ink-3">{bankText(t)}</span>}
                     </td>
                     {showCategory && (
                     <td data-field="category" className={cn("truncate", editableCellInset)}>
@@ -1014,6 +1029,7 @@ function PhoneRow({
     showAccount ? <span key="a">{t.accountName}</span> : null,
     category ? <span key="c">{category}</span> : null,
   ].filter(Boolean);
+  const bank = bankText(t);
 
   return (
     <li
@@ -1055,6 +1071,7 @@ function PhoneRow({
             <span className={cn("shrink-0 tabular-nums", balance < 0 && "text-neg")}>{money(balance)}</span>
           )}
         </div>
+        {bank && <div className="mt-0.5 truncate text-[11px] uppercase tracking-wide text-ink-3/80">{bank}</div>}
         {t.memo && <div data-field="memo" className="mt-0.5 truncate text-[12px] text-ink-3">{t.memo}</div>}
       </div>
       <div className="-m-2 flex shrink-0 p-2" onClick={(e) => e.stopPropagation()}>
@@ -1532,7 +1549,12 @@ function DraftRows({
           </span>
         </>
       )}
-      {!stacked && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+      {!stacked && draft.bankText && (
+        <span className="min-w-0 truncate text-[12px] text-ink-3" title={draft.bankText}>
+          <span className="font-semibold">Bank:</span> {draft.bankText}
+        </span>
+      )}
+      {!stacked && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}
     </div>
   );
 
@@ -1553,6 +1575,11 @@ function DraftRows({
           </div>
         </div>
         {field("Payee", payeeField)}
+        {draft.bankText && (
+          <p className="-mt-2 break-words text-[12px] text-ink-3">
+            <span className="font-semibold">Bank:</span> {draft.bankText}
+          </p>
+        )}
         {showCategory && categoryField && draft.categoryId !== "split" && field("Category", categoryField)}
         <div className="grid grid-cols-2 gap-3">
           {field("Outflow", outflowField)}
