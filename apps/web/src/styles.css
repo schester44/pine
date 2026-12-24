@@ -39,6 +39,8 @@
   --neg-soft-ink: #9b1c1c;
   --warn: #fbbf24; /* credit overspent */
   --warn-ink: #3b2600;
+  --warn-soft: #fcd5b5;
+  --warn-soft-ink: #9a390c;
 
   --rail: #f1f2f4; /* same as the page: the rail sits on the gray */
   --rail-2: #e5e7ea;
@@ -80,6 +82,8 @@
   --neg-soft-ink: #ffb4b4;
   --warn: #f5b40a;
   --warn-ink: #241800;
+  --warn-soft: color-mix(in oklab, var(--warn) 15%, transparent);
+  --warn-soft-ink: var(--warn);
 
   --rail: #0a0a0a;
   --rail-2: #1a1a1a;
@@ -119,6 +123,8 @@
   --color-neg-soft-ink: var(--neg-soft-ink);
   --color-warn: var(--warn);
   --color-warn-ink: var(--warn-ink);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-soft-ink: var(--warn-soft-ink);
   --color-rail: var(--rail);
   --color-rail-2: var(--rail-2);
   --color-rail-line: var(--rail-line);

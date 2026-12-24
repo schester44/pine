@@ -745,7 +745,7 @@ export function Register({
                       ) : t.categoryName ? (
                         <span className="text-ink-2">{t.categoryName}</span>
                       ) : t.transferAccountId ? null : (
-                        <span className="inline-flex items-center rounded-md bg-warn/15 px-1.5 py-0.5 text-[12px] font-semibold text-warn-ink dark:text-warn">
+                        <span className="inline-flex items-center rounded-md bg-warn-soft px-1.5 py-0.5 text-[12px] font-semibold text-warn-soft-ink">
                           Needs category
                         </span>
                       )}
