@@ -30,8 +30,17 @@ Optimize for speed of development and correctness of the budget math, not covera
 - Schema change: `cd packages/db && npx prisma migrate dev --name <name> && npx prisma generate`
   (Prisma 7 doesn't regenerate on migrate). Restart `pnpm dev` afterwards.
 - Better Auth credential accounts need `accounts.account_id === user.id`, or sign-in fails.
-- Docker deploy: `./deploy/docker-setup.sh` (see `.env.docker.example`); users via
+- First-time Docker setup: `./deploy/docker-setup.sh` (see `.env.docker.example`); users via
   `pnpm --filter @pine/db create-user`.
+
+## Deploying updates
+
+- Commit the intended changes, then run `./deploy/ship.sh` from the repository root. It deploys
+  `HEAD` only; uncommitted changes are not included. No Git push is required.
+- The script runs typecheck and budget tests, builds a commit-tagged Docker image on the configured
+  host, updates the Compose stack, and waits for `/api/health` to report the deployed commit.
+- If `deploy/ship.env` is missing, use `deploy/ship.env.example` as a template. Keep the filled-in
+  configuration out of Git. See [Deploying updates](README.md#deploying-updates) for rollback.
 
 ## Data model rules
 

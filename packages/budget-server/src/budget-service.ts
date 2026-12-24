@@ -10,6 +10,8 @@ import {
   monthToDate,
   type EngineInput,
   type Month,
+  searchTokens,
+  tokenMatches,
 } from "@pine/budget";
 import { NotFoundError, ValidationError } from "./errors";
 import { getReadableBudget, getWritableBudget, type Ctx } from "./access";
@@ -659,8 +661,68 @@ function bankLinkOf(
 export const REGISTER_PAGE = 300;
 
 /**
+ * Ids (newest first) of the transactions in `where` matching `q`. Each query token must match the
+ * payee, imported payee, memo, category, account or a split's memo/category, allowing small typos
+ * ("buis" finds "Business"), or equal the amount ("45.12", "$1,200").
+ */
+async function searchTransactionIds(budgetId: string, where: Prisma.TransactionWhereInput, q: string): Promise<string[]> {
+  const tokens = searchTokens(q);
+  if (tokens.length === 0) return [];
+  const [rows, payees, categories, accounts] = await Promise.all([
+    db.transaction.findMany({
+      where,
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        amount: true,
+        memo: true,
+        importedPayee: true,
+        payeeId: true,
+        categoryId: true,
+        accountId: true,
+        subtransactions: { where: { deletedAt: null }, select: { memo: true, categoryId: true } },
+      },
+    }),
+    db.payee.findMany({ where: { budgetId }, select: { id: true, name: true } }),
+    db.category.findMany({ where: { budgetId }, select: { id: true, name: true } }),
+    db.budgetAccount.findMany({ where: { budgetId }, select: { id: true, name: true } }),
+  ]);
+
+  // Per token, the payee/category/account ids whose names match (names repeat across many rows).
+  const nameHits = (list: Array<{ id: string; name: string }>, t: string) =>
+    new Set(list.filter((x) => tokenMatches(t, x.name)).map((x) => x.id));
+  const perToken = tokens.map((t) => {
+    const n = Number(t.replace(/[$,]/g, ""));
+    return {
+      t,
+      cents: /\d/.test(t) && Number.isFinite(n) ? Math.round(Math.abs(n) * 100) : null,
+      payees: nameHits(payees, t),
+      categories: nameHits(categories, t),
+      accounts: nameHits(accounts, t),
+    };
+  });
+
+  return rows
+    .filter((r) =>
+      perToken.every(
+        (p) =>
+          (p.cents !== null && Math.abs(r.amount) === p.cents) ||
+          (r.payeeId !== null && p.payees.has(r.payeeId)) ||
+          (r.categoryId !== null && p.categories.has(r.categoryId)) ||
+          p.accounts.has(r.accountId) ||
+          tokenMatches(p.t, r.memo) ||
+          tokenMatches(p.t, r.importedPayee) ||
+          r.subtransactions.some(
+            (s) => tokenMatches(p.t, s.memo) || (s.categoryId !== null && p.categories.has(s.categoryId)),
+          ),
+      ),
+    )
+    .map((r) => r.id);
+}
+
+/**
  * One page of a register (newest first), with each row's running balance computed over the
- * account's full history. `q` searches payee, category, memo, account and amount.
+ * account's full history. `q` is a fuzzy search (see `searchTransactionIds`).
  */
 export async function listTransactions(
   ctx: Ctx,
@@ -676,22 +738,17 @@ export async function listTransactions(
     ...(input.unapproved ? { approved: false } : {}),
     ...(input.hideReconciled ? { cleared: { not: "RECONCILED" as const } } : {}),
   };
+  let total: number;
   if (q) {
-    const text = { contains: q, mode: "insensitive" as const };
-    const amount = Number(q.replace(/[$,\s]/g, ""));
-    const cents = Number.isFinite(amount) && /\d/.test(q) ? Math.round(amount * 100) : null;
-    where.OR = [
-      { payee: { name: text } },
-      { importedPayee: text },
-      { memo: text },
-      { category: { name: text } },
-      { account: { name: text } },
-      { subtransactions: { some: { deletedAt: null, OR: [{ memo: text }, { category: { name: text } }] } } },
-      ...(cents !== null ? [{ amount: { in: [cents, -cents] } }] : []),
-    ];
+    // Fuzzy search runs in JS over a light projection, then the page is loaded by id.
+    const ids = await searchTransactionIds(input.budgetId, where, q);
+    total = ids.length;
+    where.id = { in: ids.slice(0, limit) };
+  } else {
+    total = await db.transaction.count({ where });
   }
 
-  const [rows, total] = await Promise.all([
+  const [rows] = await Promise.all([
     db.transaction.findMany({
       where,
       orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
@@ -707,7 +764,6 @@ export async function listTransactions(
         },
       },
     }),
-    db.transaction.count({ where }),
   ]);
 
   // Running balance in the same order the register shows (oldest → newest).

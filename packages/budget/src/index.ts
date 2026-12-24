@@ -17,3 +17,4 @@ export * from "./savings-rate";
 export * from "./category-spending-history";
 export * from "./emergency-fund";
 export * from "./retirement";
+export * from "./search";

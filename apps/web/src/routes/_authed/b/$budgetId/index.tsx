@@ -346,7 +346,7 @@ function PlanPage() {
           byDay={data.spending}
           month={data.month}
           height={148}
-          className="absolute inset-x-0 -top-4 -z-10 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
+          className="absolute inset-x-0 -top-4 -z-10 hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)] md:block"
         />
         <PlanHeader
           data={data}
